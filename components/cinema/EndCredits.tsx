@@ -7,7 +7,7 @@ const CREDITS: [string, string][] = [
   ["3D stage & film grade", "react-three-fiber · custom GLSL"],
   ["Motion", "GSAP · ScrollTrigger · Lenis"],
   ["Sound design", "Synthesized live · Web Audio API"],
-  ["Typography", "Syne · Manrope · IBM Plex Mono"],
+  ["Typography", "Cormorant Garamond · Manrope · IBM Plex Mono"],
   ["Framework", "Next.js · React"],
   ["Filmed on location", site.location],
   ["Distributed by", "Vercel"],

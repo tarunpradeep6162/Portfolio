@@ -2,7 +2,8 @@ import { cn } from "@/lib/cn";
 
 const LIME = "#c9ff39";
 const BLUE = "#5b9be6";
-const CORAL = "#ff6847";
+// Warm accent retired for the luxury palette: ivory hairlines instead of coral.
+const CORAL = "#d9d6cc";
 const INK = "#f8f8f3";
 const MUTED = "#8c919a";
 const LINE = "#26282d";

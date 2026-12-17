@@ -19,25 +19,22 @@ export function Hero() {
           <div data-scene="copy" className="relative z-10 max-w-[46rem]">
             <p
               data-reveal
-              className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent)] sm:text-xs"
+              className="flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.34em] text-[var(--ink-muted)] sm:text-[11px]"
             >
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-40 motion-reduce:animate-none" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent)]" />
-              </span>
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
               {hero.eyebrow}
             </p>
 
             <h1
               data-reveal
-              className="mt-7 font-display text-name font-bold uppercase leading-[0.78] tracking-[-0.075em] text-[var(--ink)]"
+              className="mt-8 font-display text-name uppercase leading-[0.86] text-[var(--ink)]"
             >
-              <KineticName lines={[{ text: "Tarun" }, { text: "Pradeep", className: "text-[var(--accent)]" }]} />
+              <KineticName lines={[{ text: "Tarun" }, { text: "Pradeep", className: "italic text-[var(--color-cloud-linen)]/80" }]} />
             </h1>
 
             <p
               data-reveal
-              className="mt-8 max-w-xl font-display text-[clamp(1.6rem,1.1rem+1.7vw,2.8rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--ink)]"
+              className="mt-10 max-w-xl font-display text-[clamp(1.75rem,1.2rem+1.8vw,3rem)] italic leading-[1.08] text-[var(--ink)]"
             >
               {hero.primaryLine}
             </p>
@@ -48,7 +45,7 @@ export function Hero() {
               {hero.supportingCopy}
             </p>
 
-            <div data-reveal className="mt-8 flex flex-wrap items-center gap-3">
+            <div data-reveal className="mt-10 flex flex-wrap items-center gap-4">
               <Button href={hero.primaryCta.href}>
                 {hero.primaryCta.label} <ArrowDownRight size={16} aria-hidden />
               </Button>
@@ -59,7 +56,7 @@ export function Hero() {
 
             <div
               data-reveal
-              className="mt-7 flex gap-6 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]"
+              className="mt-8 flex gap-7 font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--ink-muted)]"
             >
               <ExternalLink href={site.github}>GitHub</ExternalLink>
               <ExternalLink href={site.linkedin}>LinkedIn</ExternalLink>
@@ -92,10 +89,10 @@ export function Hero() {
               key={label}
               className="flex items-center justify-between gap-5 py-4 sm:block sm:px-6 sm:first:pl-0"
             >
-              <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-[var(--ink-muted)]">
+              <p className="font-mono text-[9px] uppercase tracking-[0.32em] text-[var(--ink-muted)]">
                 {label}
               </p>
-              <p className="mt-1 text-sm font-semibold text-[var(--ink)]">
+              <p className="mt-1.5 font-display text-lg text-[var(--ink)]">
                 {value}
               </p>
             </div>

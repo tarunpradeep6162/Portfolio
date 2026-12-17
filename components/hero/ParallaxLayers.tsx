@@ -73,7 +73,7 @@ export function ParallaxLayers() {
     >
       <div
         ref={layer1Ref}
-        className="absolute inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_at_top,rgba(201,255,57,0.08),transparent_70%)]"
+        className="absolute inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_at_top,rgba(9,62,120,0.5),transparent_70%)]"
       />
       <div
         ref={layer2Ref}

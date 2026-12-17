@@ -8,13 +8,13 @@ type ButtonBaseProps = {
 };
 
 const base =
-  "inline-flex min-h-12 items-center justify-center gap-2 px-5 py-3 font-mono text-[11px] font-bold uppercase tracking-[0.12em] transition-[transform,background-color,border-color,color,box-shadow] duration-300 ease-[var(--ease-spine)] whitespace-nowrap active:translate-y-px relative";
+  "inline-flex min-h-12 items-center justify-center gap-3 px-7 py-3 font-mono text-[10px] uppercase tracking-[0.28em] transition-[background-color,border-color,color] duration-500 ease-[var(--ease-spine)] whitespace-nowrap active:translate-y-px relative";
 
 const variants = {
   primary:
-    "border border-[var(--accent)] bg-[var(--accent)] text-[var(--color-control-black)] hover:-translate-y-0.5 hover:bg-transparent hover:text-[var(--accent)] hover:shadow-[0_0_20px_rgba(201,255,57,0.3),inset_0_0_20px_rgba(201,255,57,0.1)]",
+    "border border-[var(--color-cloud-linen)]/70 text-[var(--color-cloud-linen)] hover:border-[var(--color-cloud-linen)] hover:bg-[var(--color-cloud-linen)] hover:text-[var(--color-control-black)]",
   secondary:
-    "border border-[var(--line)] text-[var(--ink)] hover:-translate-y-0.5 hover:border-[var(--accent)] hover:text-[var(--accent)] hover:shadow-[0_0_16px_rgba(201,255,57,0.2)]",
+    "border border-[var(--line)] text-[var(--ink-muted)] hover:border-[var(--color-cloud-linen)]/60 hover:text-[var(--color-cloud-linen)]",
 };
 
 export function Button({

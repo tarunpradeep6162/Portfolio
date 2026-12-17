@@ -5,8 +5,8 @@ import { useReducedMotion } from "@/lib/motion/useReducedMotion";
 
 /**
  * Phase 7 - kinetic type for the hero name. Each letter rises out of its
- * own mask with Syne's variable weight swelling from 400 to its resting
- * 700 (CSS, staggered, timed to the cold open). Afterwards the letters
+ * own mask in the light serif (weight 300; CSS, staggered, timed to the
+ * cold open). Afterwards the letters
  * respond to the pointer: weight and lift follow a smooth falloff around
  * the cursor, like a lens passing over the word. The real text is one
  * accessible string; the per-letter spans are presentation only.
@@ -41,7 +41,7 @@ export function KineticName({ lines }: { lines: { text: string; className?: stri
         const d = Math.hypot(px - c[i].x, py - c[i].y);
         const k = Math.max(0, 1 - d / 260);
         const e = k * k * (3 - 2 * k);
-        el.style.setProperty("--kw", String(Math.round(700 + e * 100)));
+        el.style.setProperty("--kw", String(Math.round(300 + e * 260)));
         el.style.setProperty("--ky", `${(-e * 0.06).toFixed(3)}em`);
       }
     };

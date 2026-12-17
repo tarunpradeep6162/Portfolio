@@ -10,11 +10,11 @@ export function Eyebrow({
   return (
     <p
       className={cn(
-        "flex items-center gap-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--accent)]",
+        "flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.32em] text-[var(--ink-muted)]",
         className,
       )}
     >
-      <span aria-hidden className="h-px w-8 bg-current" />
+      <span aria-hidden className="h-px w-10 bg-[var(--accent)]" />
       <span>{children}</span>
     </p>
   );

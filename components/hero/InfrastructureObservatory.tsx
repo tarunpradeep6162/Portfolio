@@ -75,8 +75,8 @@ export function InfrastructureObservatory() {
       >
         <defs>
           <radialGradient id="coreGlow">
-            <stop offset="0" stopColor="#c9ff39" stopOpacity="0.22" />
-            <stop offset="1" stopColor="#c9ff39" stopOpacity="0" />
+            <stop offset="0" stopColor="#093e78" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#093e78" stopOpacity="0" />
           </radialGradient>
           <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%">
             <feGaussianBlur stdDeviation="7" />
@@ -100,16 +100,17 @@ export function InfrastructureObservatory() {
         <path
           d={route}
           fill="none"
-          stroke="#c9ff39"
-          strokeOpacity="0.16"
-          strokeWidth="12"
+          stroke="#5b9be6"
+          strokeOpacity="0.14"
+          strokeWidth="10"
           filter="url(#softGlow)"
         />
         <path
           d={route}
           fill="none"
-          stroke="#c9ff39"
-          strokeWidth="2"
+          stroke="#eeefe8"
+          strokeOpacity="0.55"
+          strokeWidth="1"
           className="observatory-trace"
         />
 
@@ -120,7 +121,8 @@ export function InfrastructureObservatory() {
             r="84"
             fill="#0f1012"
             stroke="#c9ff39"
-            strokeOpacity="0.55"
+            strokeOpacity="0.4"
+            strokeWidth="0.75"
           />
           <circle
             cx="350"
@@ -149,8 +151,9 @@ export function InfrastructureObservatory() {
             textAnchor="middle"
             fill="#f8f8f3"
             fontFamily="var(--font-display)"
-            fontWeight="700"
-            fontSize="22"
+            fontWeight="400"
+            fontSize="26"
+            letterSpacing="4"
           >
             CORE
           </text>
@@ -197,22 +200,17 @@ export function InfrastructureObservatory() {
                 cx={node.x}
                 cy={node.y}
                 r="16"
-                fill="#c9ff39"
-                fillOpacity="0.08"
+                fill="#5b9be6"
+                fillOpacity="0.06"
                 className="observatory-pulse"
                 style={{ animationDelay: `${index * 180}ms` }}
               />
               <circle
                 cx={node.x}
                 cy={node.y}
-                r="6"
-                fill={
-                  index % 3 === 0
-                    ? "#ff6847"
-                    : index % 2 === 0
-                      ? "#5b9be6"
-                      : "#c9ff39"
-                }
+                r="3.5"
+                fill={index === 0 ? "#c9ff39" : "#eeefe8"}
+                fillOpacity={index === 0 ? 1 : 0.85}
               />
               <text
                 x={node.tx}

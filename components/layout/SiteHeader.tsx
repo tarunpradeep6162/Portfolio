@@ -29,7 +29,7 @@ export function SiteHeader() {
         >
           <Logo
             variant="compact"
-            className="h-10 w-auto text-[var(--color-signal-lime)] transition-[filter,transform] duration-300 group-hover:scale-105 group-hover:drop-shadow-[0_0_10px_rgba(201,255,57,0.55)]"
+            className="h-10 w-auto text-[var(--color-signal-lime)] transition-[filter,transform] duration-300 group-hover:scale-105"
           />
           <span className="hidden sm:block">
             <span className="block font-display text-[11px] font-bold uppercase tracking-[0.13em]">

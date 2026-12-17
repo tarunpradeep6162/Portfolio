@@ -26,8 +26,8 @@ export function CopyEmailButton({ email }: { email: string }) {
         className={cn(
           "inline-flex min-h-12 max-w-full items-center gap-2 border px-4 font-mono text-[10px] uppercase tracking-[0.08em] transition-all duration-300",
           copied
-            ? "border-[var(--accent)] text-[var(--accent)] shadow-[0_0_16px_rgba(201,255,57,0.3)]"
-            : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] hover:shadow-[0_0_12px_rgba(201,255,57,0.2)]",
+            ? "border-[var(--accent)] text-[var(--accent)]"
+            : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)]",
         )}
       >
         {copied ? (

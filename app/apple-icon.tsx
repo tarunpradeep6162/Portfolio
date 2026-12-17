@@ -14,11 +14,11 @@ export default function AppleIcon() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "radial-gradient(circle at 50% 42%, #121f2c 0%, #06090d 70%)",
+        background: "radial-gradient(circle at 50% 42%, #0a2547 0%, #0b0b0c 70%)",
       }}
     >
       <svg viewBox={LOGO_COMPACT.viewBox} width={104} height={133}>
-        <path fill="#d8ff4f" fillRule="evenodd" d={LOGO_COMPACT.d} />
+        <path fill="#c9ff39" fillRule="evenodd" d={LOGO_COMPACT.d} />
       </svg>
     </div>,
     { ...size },

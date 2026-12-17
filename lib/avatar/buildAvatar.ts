@@ -78,8 +78,8 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
   // not tone-mapped so filmic tone mapping can't wash it toward white.
   const glow = new THREE.MeshStandardMaterial({
     name: "LightStrip",
-    color: "#9fe800",
-    emissive: "#c2ff1f",
+    color: "#a6e022",
+    emissive: "#c9ff39",
     emissiveIntensity: 1.1,
     toneMapped: false,
   });

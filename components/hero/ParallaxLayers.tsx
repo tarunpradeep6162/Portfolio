@@ -73,15 +73,15 @@ export function ParallaxLayers() {
     >
       <div
         ref={layer1Ref}
-        className="absolute inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_at_top,rgba(216,255,79,0.08),transparent_70%)]"
+        className="absolute inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_at_top,rgba(201,255,57,0.08),transparent_70%)]"
       />
       <div
         ref={layer2Ref}
-        className="absolute -right-32 top-1/4 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(116,140,255,0.06),transparent_70%)] blur-3xl"
+        className="absolute -right-32 top-1/4 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(9,62,120,0.3),transparent_70%)] blur-3xl"
       />
       <div
         ref={layer3Ref}
-        className="absolute -left-40 bottom-1/3 h-96 w-96 rounded-full bg-[radial-gradient(circle,rgba(216,255,79,0.04),transparent_70%)] blur-3xl"
+        className="absolute -left-40 bottom-1/3 h-96 w-96 rounded-full bg-[radial-gradient(circle,rgba(201,255,57,0.04),transparent_70%)] blur-3xl"
       />
     </div>
   );

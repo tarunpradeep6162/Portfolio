@@ -24,7 +24,7 @@ export function CompanionPortrait({
     <div
       role="img"
       aria-label={label}
-      className={`relative overflow-hidden rounded-2xl border border-white/10 bg-[#0b0f14] ${className ?? ""}`}
+      className={`relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f1012] ${className ?? ""}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- fixed 8 KB portrait */}
       <img

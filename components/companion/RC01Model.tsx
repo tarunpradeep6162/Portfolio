@@ -17,8 +17,8 @@ import { HEAD_MODEL_URL, attachHeadModel } from "@/lib/avatar/headModel";
 const FACE_TEXTURE_URL = "/rc01/face-holo.webp";
 
 const PALETTE = {
-  lime: "#c2ff1f",
-  blue: "#748cff",
+  lime: "#c9ff39",
+  blue: "#5b9be6",
   coral: "#ff6847",
 };
 

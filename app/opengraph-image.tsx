@@ -15,7 +15,7 @@ export default function OpengraphImage() {
         display: "flex",
         overflow: "hidden",
         padding: 68,
-        background: "#06090d",
+        background: "#0b0b0c",
         color: "#f8f8f3",
         fontFamily: "sans-serif",
       }}
@@ -26,7 +26,7 @@ export default function OpengraphImage() {
           inset: 0,
           display: "flex",
           opacity: 0.12,
-          background: "linear-gradient(125deg, #111d2a 0%, #06090d 58%)",
+          background: "linear-gradient(125deg, #093e78 0%, #0b0b0c 58%)",
         }}
       />
       <div
@@ -37,7 +37,7 @@ export default function OpengraphImage() {
           right: -40,
           top: 52,
           display: "flex",
-          border: "1px solid rgba(216,255,79,.25)",
+          border: "1px solid rgba(201,255,57,.25)",
           borderRadius: 999,
         }}
       />
@@ -49,7 +49,7 @@ export default function OpengraphImage() {
           right: 50,
           top: 142,
           display: "flex",
-          border: "1px dashed rgba(116,140,255,.35)",
+          border: "1px dashed rgba(91,155,230,.35)",
           borderRadius: 999,
         }}
       />
@@ -66,7 +66,7 @@ export default function OpengraphImage() {
         }}
       >
         <svg viewBox={LOGO_FULL.viewBox} width={196} height={252}>
-          <path fill="#d8ff4f" fillRule="evenodd" d={LOGO_FULL.d} />
+          <path fill="#c9ff39" fillRule="evenodd" d={LOGO_FULL.d} />
         </svg>
       </div>
 
@@ -84,7 +84,7 @@ export default function OpengraphImage() {
             display: "flex",
             alignItems: "center",
             gap: 14,
-            color: "#d8ff4f",
+            color: "#c9ff39",
             fontSize: 13,
             letterSpacing: 3,
             textTransform: "uppercase",
@@ -95,7 +95,7 @@ export default function OpengraphImage() {
               display: "flex",
               width: 34,
               height: 2,
-              background: "#d8ff4f",
+              background: "#c9ff39",
             }}
           />
           {hero.eyebrow}
@@ -121,7 +121,7 @@ export default function OpengraphImage() {
               lineHeight: 0.88,
               letterSpacing: -6,
               textTransform: "uppercase",
-              color: "#d8ff4f",
+              color: "#c9ff39",
             }}
           >
             Pradeep
@@ -133,7 +133,7 @@ export default function OpengraphImage() {
               maxWidth: 660,
               fontSize: 28,
               lineHeight: 1.2,
-              color: "#8996a3",
+              color: "#8c919a",
             }}
           >
             {hero.primaryLine}
@@ -144,7 +144,7 @@ export default function OpengraphImage() {
             display: "flex",
             fontSize: 12,
             letterSpacing: 2,
-            color: "#8996a3",
+            color: "#8c919a",
             textTransform: "uppercase",
           }}
         >

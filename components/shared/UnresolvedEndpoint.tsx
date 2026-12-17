@@ -22,7 +22,7 @@ export function UnresolvedEndpoint() {
       data-anim-scope
       role="img"
       aria-label={`Request flow: request received, path ${pathname} unresolved, no matching route`}
-      className="relative aspect-square w-full max-w-[38rem] justify-self-center overflow-hidden rounded-full border border-white/10 bg-[radial-gradient(circle,#111d2a_0%,#080d12_58%,#06090d_72%)]"
+      className="relative aspect-square w-full max-w-[38rem] justify-self-center overflow-hidden rounded-full border border-white/10 bg-[radial-gradient(circle,#093e78_0%,#0e0e10_58%,#0b0b0c_72%)]"
     >
       <div
         aria-hidden
@@ -39,7 +39,7 @@ export function UnresolvedEndpoint() {
       >
         <path
           d="M88 300 H 224"
-          stroke="#d8ff4f"
+          stroke="#c9ff39"
           strokeWidth="2"
           className="cover-flow"
         />
@@ -49,13 +49,13 @@ export function UnresolvedEndpoint() {
           strokeWidth="2"
           strokeDasharray="5 10"
         />
-        <circle cx="78" cy="300" r="12" fill="#d8ff4f" />
+        <circle cx="78" cy="300" r="12" fill="#c9ff39" />
         <circle
           cx="300"
           cy="300"
           r="76"
-          fill="#0d151d"
-          stroke="#748cff"
+          fill="#111317"
+          stroke="#5b9be6"
           strokeWidth="2"
         />
         <circle
@@ -76,7 +76,7 @@ export function UnresolvedEndpoint() {
           x="78"
           y="340"
           textAnchor="middle"
-          fill="#8996a3"
+          fill="#8c919a"
           fontFamily="var(--font-mono)"
           fontSize="9"
           letterSpacing="1.5"
@@ -87,7 +87,7 @@ export function UnresolvedEndpoint() {
           x="300"
           y="288"
           textAnchor="middle"
-          fill="#8996a3"
+          fill="#8c919a"
           fontFamily="var(--font-mono)"
           fontSize="9"
           letterSpacing="1.5"

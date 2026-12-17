@@ -62,7 +62,7 @@ export function InfrastructureObservatory() {
       aria-hidden
       data-stage-anchor="hero"
       data-anim-scope
-      className="observatory-disc relative mx-auto aspect-square w-full max-w-[42rem] overflow-hidden rounded-full border border-white/10 bg-[radial-gradient(circle_at_50%_50%,#121f2c_0%,#080d12_52%,#06090d_74%)] shadow-[0_0_0_1px_rgba(216,255,79,0.03),0_50px_120px_rgba(0,0,0,0.45)]"
+      className="observatory-disc relative mx-auto aspect-square w-full max-w-[42rem] overflow-hidden rounded-full border border-white/10 bg-[radial-gradient(circle_at_50%_50%,#0a2547_0%,#0e0e10_52%,#0b0b0c_74%)] shadow-[0_0_0_1px_rgba(201,255,57,0.03),0_50px_120px_rgba(0,0,0,0.45)]"
     >
       <div className="absolute inset-[8%] rounded-full border border-white/[0.05]" />
       <div className="absolute inset-[19%] rounded-full border border-dashed border-white/10 observatory-orbit" />
@@ -75,15 +75,15 @@ export function InfrastructureObservatory() {
       >
         <defs>
           <radialGradient id="coreGlow">
-            <stop offset="0" stopColor="#d8ff4f" stopOpacity="0.22" />
-            <stop offset="1" stopColor="#d8ff4f" stopOpacity="0" />
+            <stop offset="0" stopColor="#c9ff39" stopOpacity="0.22" />
+            <stop offset="1" stopColor="#c9ff39" stopOpacity="0" />
           </radialGradient>
           <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%">
             <feGaussianBlur stdDeviation="7" />
           </filter>
         </defs>
 
-        <g opacity="0.24" stroke="#8996a3" strokeWidth="1">
+        <g opacity="0.24" stroke="#8c919a" strokeWidth="1">
           <line x1="350" y1="36" x2="350" y2="664" />
           <line x1="36" y1="350" x2="664" y2="350" />
           <circle
@@ -100,7 +100,7 @@ export function InfrastructureObservatory() {
         <path
           d={route}
           fill="none"
-          stroke="#d8ff4f"
+          stroke="#c9ff39"
           strokeOpacity="0.16"
           strokeWidth="12"
           filter="url(#softGlow)"
@@ -108,7 +108,7 @@ export function InfrastructureObservatory() {
         <path
           d={route}
           fill="none"
-          stroke="#d8ff4f"
+          stroke="#c9ff39"
           strokeWidth="2"
           className="observatory-trace"
         />
@@ -118,8 +118,8 @@ export function InfrastructureObservatory() {
             cx="350"
             cy="350"
             r="84"
-            fill="#0a1118"
-            stroke="#d8ff4f"
+            fill="#0f1012"
+            stroke="#c9ff39"
             strokeOpacity="0.55"
           />
           <circle
@@ -127,7 +127,7 @@ export function InfrastructureObservatory() {
             cy="350"
             r="69"
             fill="none"
-            stroke="#748cff"
+            stroke="#5b9be6"
             strokeOpacity="0.32"
             strokeDasharray="4 7"
             className="observatory-orbit"
@@ -136,7 +136,7 @@ export function InfrastructureObservatory() {
             x="350"
             y="336"
             textAnchor="middle"
-            fill="#8996a3"
+            fill="#8c919a"
             fontFamily="var(--font-mono)"
             fontSize="10"
             letterSpacing="3"
@@ -158,7 +158,7 @@ export function InfrastructureObservatory() {
             x="350"
             y="385"
             textAnchor="middle"
-            fill="#d8ff4f"
+            fill="#c9ff39"
             fontFamily="var(--font-mono)"
             fontSize="8"
             letterSpacing="2"
@@ -180,7 +180,7 @@ export function InfrastructureObservatory() {
                 y1="350"
                 x2={node.x}
                 y2={node.y}
-                stroke="#8996a3"
+                stroke="#8c919a"
                 strokeOpacity="0.12"
               />
               {isHighlighted && (
@@ -197,7 +197,7 @@ export function InfrastructureObservatory() {
                 cx={node.x}
                 cy={node.y}
                 r="16"
-                fill="#d8ff4f"
+                fill="#c9ff39"
                 fillOpacity="0.08"
                 className="observatory-pulse"
                 style={{ animationDelay: `${index * 180}ms` }}
@@ -210,15 +210,15 @@ export function InfrastructureObservatory() {
                   index % 3 === 0
                     ? "#ff6847"
                     : index % 2 === 0
-                      ? "#748cff"
-                      : "#d8ff4f"
+                      ? "#5b9be6"
+                      : "#c9ff39"
                 }
               />
               <text
                 x={node.tx}
                 y={node.ty}
                 textAnchor={anchor}
-                fill="#8996a3"
+                fill="#8c919a"
                 fontFamily="var(--font-mono)"
                 fontSize="9"
                 letterSpacing="1.8"
@@ -231,7 +231,7 @@ export function InfrastructureObservatory() {
         })}
 
         <g
-          fill="#8996a3"
+          fill="#8c919a"
           fontFamily="var(--font-mono)"
           fontSize="8"
           letterSpacing="1.7"

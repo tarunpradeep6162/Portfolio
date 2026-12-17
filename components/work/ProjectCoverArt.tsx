@@ -1,12 +1,12 @@
 import { cn } from "@/lib/cn";
 
-const LIME = "#d8ff4f";
-const BLUE = "#748cff";
+const LIME = "#c9ff39";
+const BLUE = "#5b9be6";
 const CORAL = "#ff6847";
 const INK = "#f8f8f3";
-const MUTED = "#8996a3";
-const LINE = "#26303a";
-const BG = "#080d12";
+const MUTED = "#8c919a";
+const LINE = "#26282d";
+const BG = "#0e0e10";
 
 export type CoverArtVariant = "pipeline" | "hub-spoke" | "tiered" | "flow";
 
@@ -186,7 +186,7 @@ function HubSpokeArt({ steps }: { steps: string[] }) {
           y="180"
           width="330"
           height="285"
-          fill="#0d151d"
+          fill="#111317"
           stroke={CORAL}
           strokeWidth="2"
         />
@@ -226,7 +226,7 @@ function HubSpokeArt({ steps }: { steps: string[] }) {
           y="180"
           width="330"
           height="285"
-          fill="#0d151d"
+          fill="#111317"
           stroke={BLUE}
           strokeWidth="2"
         />
@@ -287,7 +287,7 @@ function HubSpokeArt({ steps }: { steps: string[] }) {
             y="520"
             width="180"
             height="54"
-            fill="#101821"
+            fill="#15181d"
             stroke={index === 1 ? LIME : LINE}
           />
           <text
@@ -331,7 +331,7 @@ function TieredArt({ steps }: { steps: string[] }) {
       </text>
       <path
         d="M440 126 L1080 126 L1012 574 L372 574 Z"
-        fill="#0d151d"
+        fill="#111317"
         stroke={LINE}
         strokeWidth="2"
       />
@@ -342,7 +342,7 @@ function TieredArt({ steps }: { steps: string[] }) {
           <g key={step}>
             <path
               d={`M ${472 + inset} ${y} L ${1028 - inset} ${y} L ${1016 - inset} ${y + 62} L ${460 + inset} ${y + 62} Z`}
-              fill="#111b25"
+              fill="#15181d"
               stroke={colors[index]}
               strokeWidth="2"
             />
@@ -423,7 +423,7 @@ function FlowArt({ steps }: { steps: string[] }) {
         cx="600"
         cy="344"
         r="154"
-        fill="#0d151d"
+        fill="#111317"
         stroke={BLUE}
         strokeOpacity="0.45"
         strokeDasharray="5 9"
@@ -472,7 +472,7 @@ function FlowArt({ steps }: { steps: string[] }) {
               cx={point.x}
               cy={point.y}
               r="52"
-              fill="#101821"
+              fill="#15181d"
               stroke={
                 index === steps.length - 1
                   ? LIME

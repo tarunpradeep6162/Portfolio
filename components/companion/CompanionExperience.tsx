@@ -856,7 +856,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
         className="mt-3 h-48 w-full overflow-hidden rounded-xl border border-white/10 sm:h-56"
         style={{
           background:
-            "radial-gradient(circle at 50% 38%, #141d27 0%, #0a0f14 62%, #06090d 100%)",
+            "radial-gradient(circle at 50% 38%, #0a2547 0%, #0f1012 62%, #0b0b0c 100%)",
         }}
       >
         {show3D ? (

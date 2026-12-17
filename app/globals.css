@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-control-black: #06090d;
-  --color-control-raised: #0d1218;
-  --color-blueprint-navy: #111d2a;
+  --color-control-black: #0b0b0c;
+  --color-control-raised: #141416;
+  --color-blueprint-navy: #093e78;
   --color-cloud-linen: #eeefe8;
   --color-cloud-white: #f8f8f3;
-  --color-systems-ink: #111820;
-  --color-signal-lime: #d8ff4f;
-  --color-packet-blue: #748cff;
+  --color-systems-ink: #0b0b0c;
+  --color-signal-lime: #c9ff39;
+  --color-packet-blue: #5b9be6;
   --color-signal-coral: #ff6847;
-  --color-telemetry-steel: #8996a3;
+  --color-telemetry-steel: #8c919a;
 
   --font-display: "Syne Variable", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
@@ -47,10 +47,10 @@
     var(--color-telemetry-steel)
   );
   --line: color-mix(in srgb, var(--color-systems-ink) 17%, transparent);
-  --accent: #456000;
-  --accent-secondary: #3456df;
+  --accent: #3d5c00;
+  --accent-secondary: #093e78;
   --signal-warm: #c83d22;
-  --focus-ring: #3456df;
+  --focus-ring: #093e78;
   color-scheme: light;
 }
 
@@ -227,10 +227,10 @@ body::before {
 
 @keyframes glow-pulse {
   0%, 100% {
-    box-shadow: 0 0 20px rgba(216, 255, 79, 0.3);
+    box-shadow: 0 0 20px rgba(201, 255, 57, 0.3);
   }
   50% {
-    box-shadow: 0 0 30px rgba(216, 255, 79, 0.5);
+    box-shadow: 0 0 30px rgba(201, 255, 57, 0.5);
   }
 }
 
@@ -289,7 +289,7 @@ body::before {
   height: 600px;
   background: radial-gradient(
     circle,
-    rgba(216, 255, 79, 0.08) 0%,
+    rgba(201, 255, 57, 0.08) 0%,
     transparent 70%
   );
   border-radius: 50%;
@@ -308,7 +308,7 @@ body::before {
   left: -15%;
   width: 500px;
   height: 500px;
-  background: radial-gradient(circle, rgba(116, 140, 255, 0.06) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(9, 62, 120, 0.3) 0%, transparent 70%);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -326,7 +326,7 @@ body::before {
   height: 700px;
   background: radial-gradient(
     circle,
-    rgba(216, 255, 79, 0.06) 0%,
+    rgba(201, 255, 57, 0.06) 0%,
     transparent 70%
   );
   border-radius: 50%;
@@ -417,8 +417,8 @@ button:active:not(:disabled) {
   transform: translateY(-4px);
   box-shadow:
     0 12px 24px rgba(0, 0, 0, 0.2),
-    0 0 40px rgba(216, 255, 79, 0.1);
-  border-color: rgba(216, 255, 79, 0.3);
+    0 0 40px rgba(201, 255, 57, 0.1);
+  border-color: rgba(201, 255, 57, 0.3);
 }
 
 /* Smooth state transitions */
@@ -434,7 +434,7 @@ textarea {
 select:focus,
 input:focus,
 textarea:focus {
-  box-shadow: 0 0 0 3px rgba(216, 255, 79, 0.1);
+  box-shadow: 0 0 0 3px rgba(201, 255, 57, 0.1);
 }
 
 /* Loading skeleton animation */
@@ -480,7 +480,7 @@ textarea:focus {
 
   body,
   [data-field] {
-    color: #111820 !important;
+    color: #0b0b0c !important;
     background: #fff !important;
   }
 
@@ -514,7 +514,7 @@ textarea:focus {
   left: 0;
   right: 0;
   height: 50.5%;
-  background: #030507;
+  background: #060607;
   animation: 0.51s var(--ease-cut) 2.11s forwards;
 }
 .cold-bar-top {
@@ -548,7 +548,7 @@ textarea:focus {
   overflow: hidden;
   border-radius: 999px / 60%;
   transform: translate(-50%, -50%) scaleY(0);
-  background: radial-gradient(ellipse at center, #0c1a10 0%, #030507 75%);
+  background: radial-gradient(ellipse at center, #0c1a10 0%, #060607 75%);
   box-shadow: 0 0 60px color-mix(in srgb, var(--color-signal-lime) 18%, transparent);
   animation:
     cold-visor-open 0.31s var(--ease-reveal) 0.54s forwards,
@@ -664,7 +664,7 @@ textarea:focus {
 .route-wipe-panel {
   position: absolute;
   inset: 0;
-  background: #030507;
+  background: #060607;
   clip-path: polygon(0 0, 115% 0, 100% 100%, -15% 100%);
   animation: route-wipe 0.85s var(--ease-cut) forwards;
 }
@@ -797,7 +797,7 @@ body > footer,
 }
 /* The Observatory's disc turns to glass so the figure stands inside it. */
 [data-cinema="live"] .observatory-disc {
-  background: radial-gradient(circle at 50% 50%, rgba(18, 31, 44, 0.12) 0%, rgba(6, 9, 13, 0.05) 70%) !important;
+  background: radial-gradient(circle at 50% 50%, rgba(9, 62, 120, 0.12) 0%, rgba(11, 11, 12, 0.05) 70%) !important;
   box-shadow: none !important;
 }
 /* Sound bars in the header toggle. */

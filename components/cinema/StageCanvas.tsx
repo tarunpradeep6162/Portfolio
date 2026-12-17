@@ -44,9 +44,9 @@ import {
  * bloom, then the whole post chain + resolution, if frames run long.
  */
 
-const LIME = new THREE.Color("#c2ff1f");
+const LIME = new THREE.Color("#c9ff39");
 const CORAL = new THREE.Color("#ff6847");
-const STEEL = new THREE.Color("#2a3440");
+const STEEL = new THREE.Color("#2a2d33");
 
 interface AnchorFrame {
   /** Centre in NDC (-1..1), height as a fraction of the viewport. */
@@ -391,7 +391,7 @@ function ContactSubject() {
   return (
     <group ref={group} visible={false}>
       <lineSegments ref={globe} geometry={geo}>
-        <lineBasicMaterial color="#3a4a5c" transparent opacity={0.55} />
+        <lineBasicMaterial color="#3b4048" transparent opacity={0.55} />
       </lineSegments>
       <group rotation={[1.1, 0.3, 0]}>
         <mesh>
@@ -597,7 +597,7 @@ export default function StageCanvas({ paused }: { paused: boolean }) {
       <ambientLight intensity={0.25} />
       <directionalLight position={[2.5, 5, 4]} intensity={2.2} color={mood.key} />
       <directionalLight position={[-3, 2, -3]} intensity={2.6} color={mood.rim} />
-      <directionalLight position={[3, 0.5, -2]} intensity={0.45} color="#d8ff4f" />
+      <directionalLight position={[3, 0.5, -2]} intensity={0.45} color="#c9ff39" />
       <Dust />
       <HeroSubject mood={mood} />
       <SpineSubject />

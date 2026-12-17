@@ -14,12 +14,12 @@ export default function Icon() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#06090d",
+        background: "#0b0b0c",
         borderRadius: 6,
       }}
     >
       <svg viewBox={LOGO_COMPACT.viewBox} width={22} height={28}>
-        <path fill="#d8ff4f" fillRule="evenodd" d={LOGO_COMPACT.d} />
+        <path fill="#c9ff39" fillRule="evenodd" d={LOGO_COMPACT.d} />
       </svg>
     </div>,
     { ...size },

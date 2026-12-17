@@ -86,9 +86,9 @@ export function timeOfDay(date = new Date()): TimeOfDay {
 
 export const MOODS: Record<TimeOfDay, { key: string; rim: string; fog: string; exposure: number; label: string }> = {
   dawn: { key: "#ffd9b8", rim: "#ff8a5c", fog: "#120d10", exposure: 1.0, label: "Dawn light" },
-  day: { key: "#f4f7ff", rim: "#748cff", fog: "#0a1016", exposure: 1.05, label: "Daylight" },
+  day: { key: "#f4f7ff", rim: "#5b9be6", fog: "#0a1016", exposure: 1.05, label: "Daylight" },
   dusk: { key: "#ffc4a1", rim: "#b06cff", fog: "#110b16", exposure: 0.98, label: "Dusk" },
-  night: { key: "#c9d6ff", rim: "#748cff", fog: "#06090d", exposure: 0.92, label: "Night shift" },
+  night: { key: "#c9d6ff", rim: "#5b9be6", fog: "#0b0b0c", exposure: 0.92, label: "Night shift" },
 };
 
 /**

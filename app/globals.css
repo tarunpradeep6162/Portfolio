@@ -38,20 +38,18 @@
 }
 
 [data-field="manual"] {
-  --surface: var(--color-cloud-linen);
-  --surface-raised: var(--color-cloud-white);
-  --ink: var(--color-systems-ink);
-  --ink-muted: color-mix(
-    in srgb,
-    var(--color-systems-ink) 66%,
-    var(--color-telemetry-steel)
-  );
-  --line: color-mix(in srgb, var(--color-systems-ink) 17%, transparent);
-  --accent: #3d5c00;
-  --accent-secondary: #093e78;
-  --signal-warm: #c83d22;
-  --focus-ring: #093e78;
-  color-scheme: light;
+  /* Formerly a light "paper" field; now a raised midnight panel so the
+     whole site reads as one dark Midnight Black / Blue / Lime system. */
+  --surface: #111214;
+  --surface-raised: #17181b;
+  --ink: var(--color-cloud-linen);
+  --ink-muted: var(--color-telemetry-steel);
+  --line: color-mix(in srgb, var(--color-telemetry-steel) 20%, transparent);
+  --accent: var(--color-signal-lime);
+  --accent-secondary: var(--color-packet-blue);
+  --signal-warm: var(--color-signal-coral);
+  --focus-ring: var(--color-signal-lime);
+  color-scheme: dark;
 }
 
 * {
@@ -110,7 +108,7 @@ body::before {
 .manual-grid {
   background-image: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--color-systems-ink) 5%, transparent) 1px,
+    color-mix(in srgb, var(--color-packet-blue) 6%, transparent) 1px,
     transparent 1px
   );
   background-size: min(12.5vw, 180px) 100%;
@@ -1117,4 +1115,36 @@ body > footer,
 }
 @keyframes cold-logo-in {
   to { opacity: 1; transform: none; }
+}
+
+/* Static contact globe (components/contact/ContactGlobe). */
+.contact-globe-spin {
+  animation: contact-globe-spin 14s ease-in-out infinite alternate;
+  transform-origin: center;
+  transform-box: view-box;
+}
+.contact-globe-packet-still {
+  display: none;
+}
+@keyframes contact-globe-spin {
+  from { transform: scaleX(0.72); }
+  to { transform: scaleX(1.08); }
+}
+/* The live 3D stage draws its own globe here; avoid a double. */
+[data-cinema="live"] .contact-globe {
+  opacity: 0;
+}
+.contact-globe {
+  transition: opacity 1.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact-globe-spin {
+    animation: none;
+  }
+  .contact-globe-packet {
+    display: none;
+  }
+  .contact-globe-packet-still {
+    display: inline;
+  }
 }

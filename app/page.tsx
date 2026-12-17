@@ -9,6 +9,7 @@ import { ReliabilitySpine } from "@/components/spine/ReliabilitySpine";
 import { InteractiveTimeline } from "@/components/about/InteractiveTimeline";
 import { CertificationList } from "@/components/about/CertificationList";
 import { CopyEmailButton } from "@/components/contact/CopyEmailButton";
+import { ContactGlobe } from "@/components/contact/ContactGlobe";
 import { ScrollReveal } from "@/components/shared/ScrollReveal";
 import { SplitReveal } from "@/components/shared/SplitReveal";
 import { ChapterSlate } from "@/components/cinema/ChapterSlate";
@@ -234,13 +235,15 @@ export default function Home() {
       >
         <div
           aria-hidden
-          className="route-orbit absolute -right-40 top-1/2 h-[34rem] w-[34rem] -translate-y-1/2 rounded-full border border-dashed border-white/10"
+          className="route-orbit absolute -right-40 top-1/2 lg:right-[calc(6%-2rem)] h-[34rem] w-[34rem] -translate-y-1/2 rounded-full border border-dashed border-white/10"
         />
         <div
           aria-hidden
           data-stage-anchor="contact"
-          className="absolute -right-8 top-1/2 h-72 w-72 -translate-y-1/2 rounded-full border border-[var(--color-signal-lime)]/20"
-        />
+          className="pointer-events-none absolute right-[-6rem] top-1/2 h-72 w-72 -translate-y-1/2 opacity-45 sm:right-[-2rem] sm:h-96 sm:w-96 sm:opacity-70 lg:right-[6%] lg:h-[30rem] lg:w-[30rem] lg:opacity-100"
+        >
+          <ContactGlobe />
+        </div>
         <Container className="relative">
           <Eyebrow>Final route / 07</Eyebrow>
           <SplitReveal className="mt-6 max-w-[13ch] font-display text-display font-semibold leading-[0.92] tracking-[-0.06em] text-[var(--ink)]">Bring me the system that cannot stay manual.</SplitReveal>

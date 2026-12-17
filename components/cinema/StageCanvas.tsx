@@ -378,7 +378,7 @@ function ContactSubject() {
     if (!a || !a.visible) return;
     const cam = state.camera as THREE.PerspectiveCamera;
     const { halfH, halfW } = planeExtents(cam);
-    const size = Math.min(a.h * 2 * halfH, a.w * 2 * halfW) * 0.42;
+    const size = Math.min(a.h * 2 * halfH, a.w * 2 * halfW) * 0.46;
     g.position.set(a.x * halfW, a.y * halfH, -0.6);
     g.scale.setScalar(size);
     if (globe.current) {
@@ -390,8 +390,13 @@ function ContactSubject() {
 
   return (
     <group ref={group} visible={false}>
+      {/* Deep-blue body so the globe reads as a planet, not just a wire cage. */}
+      <mesh>
+        <sphereGeometry args={[0.97, 48, 32]} />
+        <meshBasicMaterial color="#093e78" transparent opacity={0.38} depthWrite={false} />
+      </mesh>
       <lineSegments ref={globe} geometry={geo}>
-        <lineBasicMaterial color="#3b4048" transparent opacity={0.55} />
+        <lineBasicMaterial color="#5b9be6" transparent opacity={0.6} toneMapped={false} />
       </lineSegments>
       <group rotation={[1.1, 0.3, 0]}>
         <mesh>

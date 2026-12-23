@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
-  Mic,
   Pause,
   Play,
   RotateCcw,
+  Settings2,
   Square,
   Volume2,
   VolumeX,
@@ -53,6 +53,7 @@ import type { Rc01Action } from "@/lib/rc01/actions";
 import { suggestionsFor } from "@/lib/rc01/suggestions";
 import { useRc01Chat } from "@/lib/rc01/useRc01Chat";
 import { site } from "@/content/site";
+import { useMediaQuery } from "@/lib/motion/useMediaQuery";
 import { useReducedMotion } from "@/lib/motion/useReducedMotion";
 import { qualityPresets, resolveQualityTier, type CompanionState } from "@/lib/companion/state";
 import { useExperienceDispatch, useExperienceState } from "@/lib/v6/ExperienceProvider";
@@ -67,11 +68,21 @@ import { emitCue } from "@/lib/cinema/cues";
 const SENTENCE_FALLBACK_MS = 3200;
 const INACTIVITY_SLEEP_MS = 3 * 60 * 1000;
 const SECTION_IDS = ["work", "spine", "contact"];
-const SECTION_LABELS: Record<string, string> = {
-  work: "Selected systems",
-  spine: "Reliability protocol",
-  contact: "Final route",
+
+const STATE_LABELS: Record<CompanionState, string> = {
+  boot: "Starting up",
+  greeting: "Hello",
+  idle: "Ready",
+  briefing: "Speaking",
+  pointing: "Look here",
+  thinking: "Thinking",
+  success: "Done",
+  error: "Something went wrong",
+  sleep: "Resting",
 };
+
+const iconButton =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] aria-pressed:border-[var(--color-signal-lime)]/60 aria-pressed:text-[var(--color-signal-lime)]";
 
 type Subpanel = "none" | "tours" | "console" | "chat";
 
@@ -98,11 +109,8 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
   const pathname = usePathname();
 
   const [companionState, setCompanionState] = useState<CompanionState>("boot");
-  // The chat is RC-01's main surface: open by default on the desktop dock.
-  // (Mobile starts as the collapsed peek, so nothing opens underneath it.)
-  const [subpanel, setSubpanel] = useState<Subpanel>(() =>
-    typeof window !== "undefined" && window.innerWidth >= 1024 ? "chat" : "none",
-  );
+  // The chat is RC-01's main surface: open by default.
+  const [subpanel, setSubpanel] = useState<Subpanel>("chat");
   const [activeTourId, setActiveTourId] = useState<CompanionTourId | null>(null);
   const [tourStepIndex, setTourStepIndex] = useState(0);
   const [currentScript, setCurrentScript] = useState<CompanionScript | null>(null);
@@ -121,17 +129,14 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
   });
   const [announcement, setAnnouncement] = useState("RC-01 activated.");
   const [paused, setPaused] = useState(false);
-  // Collapsed peek is the required default state on activation below the
-  // desktop-dock breakpoint (1024px) - "minimised" already covers exactly
-  // that behavior (header-only, hero/CTA/Observatory left fully visible),
-  // so mobile reuses it as its starting state rather than inventing a
-  // parallel concept. Desktop always starts fully open (the dock).
-  const [minimised, setMinimised] = useState(
-    () => typeof window !== "undefined" && window.innerWidth < 1024,
-  );
+  // Header-only bar, chosen by the visitor. Opening RC-01 always lands in
+  // the chat: someone who just tapped "Ask RC-01" wants to ask something.
+  const [minimised, setMinimised] = useState(false);
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   // Mobile-only medium/expanded distinction (irrelevant on the desktop
   // dock, which always shows full content once un-minimised).
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const fallbackTimerRef = useRef<number | null>(null);
   const inactivityTimerRef = useRef<number | null>(null);
@@ -597,25 +602,27 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
   const voice = useVoiceInput(askQuestion);
 
   const openChat = useCallback(() => {
-    setSubpanel((current) => (current === "chat" ? "none" : "chat"));
-    setMobileExpanded(true);
+    setSubpanel("chat");
   }, []);
 
   // First time the chat is shown (by default or by click): wave, and greet
   // returning visitors by name of what they looked at last time.
   const addLocalMessage = chat.addLocalMessage;
+  const hasConversation = chat.messages.length > 0;
   useEffect(() => {
     if (subpanel !== "chat" || greetedRef.current) return;
     greetedRef.current = true;
     const greeting = returningGreeting(memory);
-    if (greeting) addLocalMessage(greeting);
+    if (greeting && !hasConversation) addLocalMessage(greeting);
     playGesture("wave");
-  }, [subpanel, memory, addLocalMessage]);
+  }, [subpanel, memory, addLocalMessage, hasConversation]);
 
+  const clearChat = chat.clear;
   const handleForget = useCallback(() => {
     forgetMemory();
     setMemory(null);
-  }, []);
+    clearChat();
+  }, [clearChat]);
 
   const suggestions = suggestionsFor({
     path: pathname ?? "/",
@@ -689,7 +696,8 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
   // button is unmounted, which moves focus to document.body - outside any
   // panel-scoped onKeyDown's bubble path. Escape must work regardless of
   // where focus currently sits.
-  useEffect(() => {
+  // A layout effect, so it is listening from the moment the panel is visible.
+  useLayoutEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") handleEscape();
     }
@@ -710,11 +718,12 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
   // is a no-op (mobile keeps the bottom-sheet treatment from Phase B) and
   // nothing shifts.
   useEffect(() => {
+    if (minimised) return;
     document.body.dataset.rc01Docked = "true";
     return () => {
       delete document.body.dataset.rc01Docked;
     };
-  }, []);
+  }, [minimised]);
 
   const show3D =
     webglSupported === true &&
@@ -758,50 +767,75 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
       ref={panelRef}
       role="region"
       aria-label="RC-01 Reliability Companion panel"
-      // Mobile (<1024px) has three explicit states: collapsed peek
-      // (minimised, header-only - the default on activation, leaves the
-      // hero/CTA/Observatory fully visible), medium (default once
-      // restored - a moderate bottom sheet), and expanded (mobileExpanded -
-      // near-full height with a safe-area-aware bottom inset, entered
-      // automatically when Tours/Console need the room, or manually).
-      // Desktop (>=1024px) ignores both mobile states entirely and is
-      // always the full docked panel from Phase A, running from just below
-      // the sticky header to the viewport bottom in the space the
-      // [data-rc01-docked] rule in globals.css reserves - structurally
-      // unable to cover the header, hero, CTA, or Observatory.
+      // Phones and tablets: a bottom sheet with a medium and an expanded
+      // height. Desktop (>=1024px): a dock below the sticky header, in the
+      // space [data-rc01-docked] in globals.css reserves, so it never covers
+      // the page. Minimised, both become a small bar in the corner.
       className={cn(
-        "fixed inset-x-3 bottom-3 z-50 flex flex-col overflow-hidden rounded-lg border border-[var(--color-signal-lime)]/15 bg-[var(--color-control-black)]/96 shadow-[0_20px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl print:hidden sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[22rem]",
-        mobileExpanded
-          ? "max-h-[calc(100dvh-1.5rem)] pb-[env(safe-area-inset-bottom)]"
-          : "max-h-[min(calc(100vh-6.5rem),34rem)]",
-        "lg:inset-x-auto lg:top-[4.5rem] lg:right-0 lg:bottom-0 lg:left-auto lg:w-[22rem] lg:max-h-none lg:rounded-none lg:rounded-tl-lg lg:border-y-0 lg:border-r-0 lg:pb-0",
+        "fixed inset-x-3 bottom-3 z-50 flex flex-col overflow-hidden rounded-lg border border-white/15 bg-[var(--color-control-black)]/97 shadow-[0_20px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl print:hidden sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[23rem]",
+        !minimised &&
+          (mobileExpanded
+            ? "h-[calc(100dvh-1.5rem)] pb-[env(safe-area-inset-bottom)]"
+            : "h-[min(calc(100dvh-6.5rem),34rem)]"),
+        !minimised &&
+          "lg:top-[4.5rem] lg:right-0 lg:bottom-0 lg:left-auto lg:h-auto lg:w-[22rem] lg:rounded-none lg:border-y-0 lg:border-r-0 lg:pb-0",
       )}
     >
       <div aria-live="polite" className="sr-only">
         {announcement}
       </div>
 
-      {/* Sticky header row: Minimise and Close/Deactivate must always be
-          reachable, even when the scrollable body below is mid-scroll or
-          hidden by Minimise. */}
-      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-white/10 p-4">
-        <div>
-          <p className="font-display text-sm font-bold uppercase tracking-[0.08em] text-[var(--color-cloud-linen)]">
-            RC-01
-          </p>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)]">
-            Reliability Companion / Interactive Systems Guide
-          </p>
-          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--color-packet-blue)]">
-            {pathname === "/" && activeSection
-              ? `Observing · ${SECTION_LABELS[activeSection] ?? activeSection}`
-              : `Route · ${pathname}`}
-          </p>
+      {/* Header: identity, status, and the controls that must always be
+          reachable whatever is open below. */}
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 p-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- fixed 8 KB portrait */}
+          <img
+            src="/rc01/portrait.webp"
+            alt=""
+            width={40}
+            height={40}
+            className="h-10 w-10 shrink-0 rounded-full border border-white/15 object-cover"
+          />
+          <div className="min-w-0">
+            <p className="font-display text-lg leading-tight text-[var(--color-cloud-linen)]">RC-01</p>
+            <p className="flex items-center gap-1.5 truncate text-xs text-[var(--color-telemetry-steel)]">
+              <span
+                aria-hidden
+                className={cn(
+                  "h-1.5 w-1.5 shrink-0 rounded-full",
+                  companionState === "error" ? "bg-[var(--color-signal-coral)]" : "bg-[var(--color-signal-lime)]",
+                )}
+              />
+              {voice.state === "listening" ? "Listening" : STATE_LABELS[companionState]}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded border border-white/10 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-signal-lime)]">
-            {companionState}
-          </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (!preferences.muted) handleStop();
+              update({ muted: !preferences.muted });
+            }}
+            aria-pressed={preferences.muted}
+            aria-label={preferences.muted ? "Unmute RC-01" : "Mute RC-01"}
+            title={preferences.muted ? "Answers are silent" : "Answers are read aloud"}
+            className={iconButton}
+          >
+            {preferences.muted ? <VolumeX size={15} aria-hidden /> : <Volume2 size={15} aria-hidden />}
+          </button>
+          {!minimised && (
+            <button
+              type="button"
+              onClick={() => setMobileExpanded((value) => !value)}
+              aria-pressed={mobileExpanded}
+              aria-label={mobileExpanded ? "Collapse RC-01 to medium size" : "Expand RC-01"}
+              className={cn(iconButton, "lg:hidden")}
+            >
+              {mobileExpanded ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -810,25 +844,10 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
             }}
             aria-pressed={minimised}
             aria-label={minimised ? "Restore RC-01" : "Minimise RC-01"}
-            className="flex h-8 w-8 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
+            className={iconButton}
           >
             {minimised ? <ChevronUp size={16} aria-hidden /> : <Minus size={16} aria-hidden />}
           </button>
-          {!minimised && (
-            <button
-              type="button"
-              onClick={() => setMobileExpanded((value) => !value)}
-              aria-pressed={mobileExpanded}
-              aria-label={mobileExpanded ? "Collapse RC-01 to medium size" : "Expand RC-01"}
-              className="flex h-8 w-8 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] lg:hidden"
-            >
-              {mobileExpanded ? (
-                <Minimize2 size={14} aria-hidden />
-              ) : (
-                <Maximize2 size={14} aria-hidden />
-              )}
-            </button>
-          )}
           <button
             ref={closeButtonRef}
             type="button"
@@ -837,23 +856,100 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
               onDeactivate();
             }}
             aria-label="Deactivate RC-01"
-            className="flex h-8 w-8 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-coral)] hover:text-[var(--color-signal-coral)]"
+            className={cn(iconButton, "hover:border-[var(--color-signal-coral)] hover:text-[var(--color-signal-coral)]")}
           >
             <X size={16} aria-hidden />
           </button>
         </div>
       </div>
 
-      {minimised && (
-        <p className="p-4 pt-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--color-telemetry-steel)] lg:pt-4">
-          Minimised — select Restore to reopen.
-        </p>
+      {!minimised && (
+      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 items-stretch border-b border-white/10">
+        {(
+          [
+            ["chat", "Chat", MessageSquare],
+            ["tours", "Tours", Compass],
+            ["console", "Console", TerminalSquare],
+          ] as const
+        ).map(([key, label, Icon]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => {
+              if (key === "chat") return openChat();
+              setSubpanel(subpanel === key ? "none" : key);
+              setMobileExpanded(true); // These need the room on phones.
+            }}
+            aria-pressed={subpanel === key}
+            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 border-b-2 border-transparent text-[13px] text-[var(--color-telemetry-steel)] hover:text-[var(--color-cloud-linen)] focus-visible:-outline-offset-2 aria-pressed:border-[var(--color-signal-lime)] aria-pressed:text-[var(--color-cloud-linen)]"
+          >
+            <Icon size={14} aria-hidden /> {label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setSettingsOpen((value) => !value)}
+          aria-expanded={settingsOpen}
+          aria-label="RC-01 settings"
+          className="flex min-h-11 w-11 items-center justify-center border-l border-white/10 text-[var(--color-telemetry-steel)] hover:text-[var(--color-cloud-linen)] focus-visible:-outline-offset-2 aria-expanded:text-[var(--color-signal-lime)]"
+        >
+          <Settings2 size={15} aria-hidden />
+        </button>
+      </div>
+
+      {settingsOpen && (
+        <div className="grid shrink-0 grid-cols-3 gap-1.5 border-b border-white/10 p-3">
+          {(
+            [
+              {
+                label: "Captions",
+                name: preferences.captionsOn ? "Turn captions off" : "Turn captions on",
+                on: preferences.captionsOn,
+                Icon: Captions,
+                toggle: () => update({ captionsOn: !preferences.captionsOn }),
+              },
+              {
+                label: "Low power",
+                name: preferences.lowPowerMode ? "Turn off low-power mode" : "Turn on low-power mode",
+                on: preferences.lowPowerMode,
+                Icon: BatteryLow,
+                toggle: () => {
+                  update({ lowPowerMode: !preferences.lowPowerMode });
+                  setCanvasErrored(false);
+                },
+              },
+              {
+                label: "Sounds",
+                name: preferences.soundOn ? "Turn off interface sounds" : "Turn on interface sounds",
+                on: preferences.soundOn,
+                Icon: Bell,
+                toggle: () => update({ soundOn: !preferences.soundOn }),
+              },
+            ] as const
+          ).map(({ label, name, on, Icon, toggle }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={toggle}
+              aria-pressed={on}
+              aria-label={name}
+              className={cn(iconButton, "h-11 w-full gap-1.5 text-xs")}
+            >
+              <Icon size={14} aria-hidden /> {label}
+            </button>
+          ))}
+        </div>
       )}
 
-      {!minimised && (
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 pt-0">
+      {/* On phones the chat gets the whole sheet; the robot (and its 3D
+          canvas) only appears with the tours and the console. */}
+      {(isDesktop || subpanel !== "chat") && (
       <div
-        className="mt-3 h-48 w-full overflow-hidden rounded-xl border border-white/10 sm:h-56"
+        className={cn(
+          "relative w-full shrink-0 overflow-hidden border-b border-white/10 transition-[height] duration-300",
+          hasConversation && subpanel === "chat" ? "h-36" : "h-48",
+        )}
         style={{
           background:
             "radial-gradient(circle at 50% 38%, #0a2547 0%, #0f1012 62%, #0b0b0c 100%)",
@@ -875,156 +971,87 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
             }
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-2">
-            <CompanionPortrait variant={portraitVariant} className="h-32 w-32" />
-            {canvasTooSlow && !preferences.lowPowerMode && (
-              <p className="px-3 text-center font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-telemetry-steel)]">
-                Lightweight portrait — the 3D model was slowing this device.{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setKeep3D(true);
-                    setCanvasTooSlow(false);
-                    try {
-                      sessionStorage.setItem(KEEP_3D_KEY, "1");
-                    } catch {
-                      // Storage blocked: the choice still holds for this page view.
-                    }
-                  }}
-                  className="underline underline-offset-2 hover:text-[var(--color-signal-lime)]"
-                >
-                  Show 3D anyway
-                </button>
-              </p>
-            )}
+          <div className="flex h-full items-start justify-center pt-2">
+            <CompanionPortrait
+              variant={portraitVariant}
+              className={cn("rounded-full", hasConversation && subpanel === "chat" ? "h-20 w-20" : "h-32 w-32")}
+            />
           </div>
         )}
         <span className="sr-only">RC-01 is currently in the {companionState} state.</span>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={openChat}
-          aria-pressed={subpanel === "chat"}
-          className="flex items-center gap-1.5 rounded border border-[var(--color-signal-lime)]/50 bg-[var(--color-signal-lime)]/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)]/20"
-        >
-          <MessageSquare size={13} aria-hidden /> Chat
-        </button>
-        <button
-          type="button"
-          onClick={handleSpeak}
-          className="flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
-        >
-          <Mic size={13} aria-hidden /> Speak
-        </button>
-        <button
-          type="button"
-          onClick={handlePauseResume}
-          aria-label={
-            usingRealSpeech
-              ? speech.playbackState === "speaking"
-                ? "Pause RC-01"
-                : "Resume RC-01"
-              : paused
-                ? "Resume captions"
-                : "Pause captions"
-          }
-          className="flex h-8 w-8 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
-        >
-          {(usingRealSpeech ? speech.playbackState === "speaking" : !paused) ? (
-            <Pause size={14} aria-hidden />
-          ) : (
-            <Play size={14} aria-hidden />
+        <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-[var(--color-control-black)] to-transparent p-2">
+          <button type="button" onClick={handleSpeak} className={cn(iconButton, "w-auto gap-1.5 bg-black/50 px-3 text-xs")}>
+            <Volume2 size={13} aria-hidden /> Speak
+          </button>
+          {currentScript && (
+            <>
+              <button
+                type="button"
+                onClick={handlePauseResume}
+                aria-label={
+                  usingRealSpeech
+                    ? speech.playbackState === "speaking"
+                      ? "Pause RC-01"
+                      : "Resume RC-01"
+                    : paused
+                      ? "Resume captions"
+                      : "Pause captions"
+                }
+                className={cn(iconButton, "bg-black/50")}
+              >
+                {(usingRealSpeech ? speech.playbackState === "speaking" : !paused) ? (
+                  <Pause size={14} aria-hidden />
+                ) : (
+                  <Play size={14} aria-hidden />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleReplay}
+                aria-label="Replay current script"
+                className={cn(iconButton, "bg-black/50")}
+              >
+                <RotateCcw size={13} aria-hidden />
+              </button>
+            </>
           )}
-        </button>
-        <button
-          type="button"
-          onClick={handleStop}
-          aria-label="Stop RC-01"
-          className="flex h-8 w-8 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-coral)] hover:text-[var(--color-signal-coral)]"
-        >
-          <Square size={13} aria-hidden />
-        </button>
-        <button
-          type="button"
-          onClick={handleReplay}
-          aria-label="Replay current script"
-          className="flex h-8 w-8 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
-        >
-          <RotateCcw size={13} aria-hidden />
-        </button>
-        <button
-          type="button"
-          onClick={() => update({ muted: !preferences.muted })}
-          aria-pressed={preferences.muted}
-          aria-label={preferences.muted ? "Unmute RC-01" : "Mute RC-01"}
-          className="flex h-8 w-8 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
-        >
-          {preferences.muted ? <VolumeX size={14} aria-hidden /> : <Volume2 size={14} aria-hidden />}
-        </button>
-        <button
-          type="button"
-          onClick={() => update({ captionsOn: !preferences.captionsOn })}
-          aria-pressed={preferences.captionsOn}
-          aria-label={preferences.captionsOn ? "Turn captions off" : "Turn captions on"}
-          className="flex h-8 w-8 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
-        >
-          <Captions size={14} aria-hidden />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            update({ lowPowerMode: !preferences.lowPowerMode });
-            setCanvasErrored(false);
-          }}
-          aria-pressed={preferences.lowPowerMode}
-          aria-label={preferences.lowPowerMode ? "Turn off low-power mode" : "Turn on low-power mode"}
-          className="flex h-8 w-8 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
-        >
-          <BatteryLow size={14} aria-hidden />
-        </button>
-        <button
-          type="button"
-          onClick={() => update({ soundOn: !preferences.soundOn })}
-          aria-pressed={preferences.soundOn}
-          aria-label={preferences.soundOn ? "Turn off interface sounds" : "Turn on interface sounds"}
-          className="flex h-8 w-8 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
-        >
-          <Bell size={14} aria-hidden />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setSubpanel(subpanel === "tours" ? "none" : "tours");
-            setMobileExpanded(true); // Tours need the room - move straight to expanded on mobile.
-          }}
-          aria-pressed={subpanel === "tours"}
-          className="flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
-        >
-          <Compass size={13} aria-hidden /> Tours
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setSubpanel(subpanel === "console" ? "none" : "console");
-            setMobileExpanded(true);
-          }}
-          aria-pressed={subpanel === "console"}
-          className="flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
-        >
-          <TerminalSquare size={13} aria-hidden /> Console
-        </button>
+          <button type="button" onClick={handleStop} aria-label="Stop RC-01" className={cn(iconButton, "bg-black/50")}>
+            <Square size={13} aria-hidden />
+          </button>
+        </div>
       </div>
+      )}
+
+      <div className={cn("flex min-h-0 flex-1 flex-col p-3", subpanel !== "chat" && "overflow-y-auto")}>
+      {canvasTooSlow && !preferences.lowPowerMode && (isDesktop || subpanel !== "chat") && (
+        <p className="mb-2 shrink-0 text-xs text-[var(--color-telemetry-steel)]">
+          Showing a portrait: the 3D model was slowing this device.{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setKeep3D(true);
+              setCanvasTooSlow(false);
+              try {
+                sessionStorage.setItem(KEEP_3D_KEY, "1");
+              } catch {
+                // Storage blocked: the choice still holds for this page view.
+              }
+            }}
+            className="underline underline-offset-2 hover:text-[var(--color-signal-lime)]"
+          >
+            Show 3D anyway
+          </button>
+        </p>
+      )}
 
       {!speech.supported && (
-        <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-telemetry-steel)]">
+        <p className="mb-2 shrink-0 text-xs text-[var(--color-telemetry-steel)]">
           Voice synthesis unavailable in this browser — captions continue below.
         </p>
       )}
 
       {preferences.captionsOn && currentScript && (
-        <div className="mt-3 rounded-lg border border-white/10 bg-black/30 p-3">
+        <div className="mb-3 max-h-40 shrink-0 overflow-y-auto rounded-lg border border-white/10 bg-black/30 p-3">
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-packet-blue)]">
             {currentScript.title}
           </p>
@@ -1036,7 +1063,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
               <li
                 key={index}
                 className={cn(
-                  "text-[12px] leading-5",
+                  "text-[13px] leading-5",
                   index === captionIndex
                     ? "text-[var(--color-cloud-linen)]"
                     : "text-[var(--color-telemetry-steel)]",
@@ -1050,7 +1077,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
       )}
 
       {activeTour && activeStep && (
-        <div className="mt-3 flex items-center justify-between rounded-lg border border-white/10 bg-black/20 p-2.5">
+        <div className="mb-3 flex shrink-0 items-center justify-between rounded-lg border border-white/10 bg-black/20 p-2.5">
           <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--color-telemetry-steel)]">
             {activeTour.label} — step {tourStepIndex + 1} / {activeTour.steps.length}
           </p>
@@ -1085,7 +1112,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
         <button
           type="button"
           onClick={() => confirmNavigate(activeStep.suggestedRoute!.href)}
-          className="mt-2 w-full rounded border border-[var(--color-signal-lime)]/40 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)]/10"
+          className="mb-3 w-full shrink-0 rounded border border-[var(--color-signal-lime)]/40 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)]/10"
         >
           {activeStep.suggestedRoute.label} →
         </button>
@@ -1110,7 +1137,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
             chat.stop();
             speech.stop();
           }}
-          onClose={closeSubpanel}
+          onNewChat={chat.clear}
           onOpenConsole={() => setSubpanel("console")}
           voice={voice}
           memoryActive={memory !== null}
@@ -1124,6 +1151,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
           onClose={closeSubpanel}
         />
       )}
+      </div>
       </div>
       )}
     </div>

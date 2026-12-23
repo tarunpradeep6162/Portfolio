@@ -78,7 +78,7 @@ test.describe("Content-Security-Policy blocks nothing the site needs", () => {
     test.setTimeout(120_000);
     await watchCsp(page);
     await page.goto("/?cinema=1", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: /activate rc-01/i }).click();
+    await page.getByRole("button", { name: /ask rc-01$/i }).click();
     await page.getByRole("region", { name: /RC-01 Reliability Companion panel/i }).waitFor();
     await page.waitForTimeout(3000);
     expect(await violations(page)).toEqual([]);

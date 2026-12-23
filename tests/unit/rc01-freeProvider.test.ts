@@ -89,4 +89,49 @@ describe("free provider", () => {
     };
     await expect(run()).rejects.toMatchObject({ status: 401 });
   });
+
+  /** A model that accepts the request and then never says anything. */
+  const hang = (init: RequestInit) =>
+    new Promise<Response>((_, reject) => init.signal?.addEventListener("abort", () => reject(new Error("aborted"))));
+
+  it("does not wait for a silent model: the next one joins and the loser is cancelled", async () => {
+    let cancelled = false;
+    const fetchImpl = ((_url: string, init: RequestInit) => {
+      if (JSON.parse(String(init.body)).model === "silent") {
+        init.signal?.addEventListener("abort", () => (cancelled = true));
+        return hang(init);
+      }
+      return Promise.resolve(sseResponse(['data: {"choices":[{"delta":{"content":"quick"}}]}\n\n', "data: [DONE]\n\n"]));
+    }) as unknown as typeof fetch;
+    const config = { ...freeProviderConfig({ GEMINI_API_KEY: "k" } as unknown as NodeJS.ProcessEnv)!, models: ["silent", "backup"] };
+    let out = "";
+    for await (const t of streamFreeChat(config, { system: "", turns: [], maxTokens: 5, fetchImpl }, undefined, { hedgeMs: 10 })) out += t;
+    expect(out).toBe("quick");
+    expect(cancelled).toBe(true);
+  });
+
+  it("gives up at the deadline when every model is silent", async () => {
+    const fetchImpl = ((_url: string, init: RequestInit) => hang(init)) as unknown as typeof fetch;
+    const config = { ...freeProviderConfig({ GEMINI_API_KEY: "k" } as unknown as NodeJS.ProcessEnv)!, models: ["a", "b"] };
+    const run = async () => {
+      for await (const _ of streamFreeChat(config, { system: "", turns: [], maxTokens: 1, fetchImpl }, undefined, { hedgeMs: 5, startDeadlineMs: 40 })) void _;
+    };
+    await expect(run()).rejects.toMatchObject({ status: 504 });
+  });
+
+  it("reports an answer that goes silent half way", async () => {
+    const fetchImpl = (async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start: (c) => c.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"half"}}]}\n\n')),
+        }),
+      )) as unknown as typeof fetch;
+    const config = { ...freeProviderConfig({ GEMINI_API_KEY: "k" } as unknown as NodeJS.ProcessEnv)!, models: ["a"] };
+    let out = "";
+    const run = async () => {
+      for await (const t of streamFreeChat(config, { system: "", turns: [], maxTokens: 1, fetchImpl }, undefined, { stallMs: 20 })) out += t;
+    };
+    await expect(run()).rejects.toMatchObject({ status: 504 });
+    expect(out).toBe("half");
+  });
 });

@@ -20,7 +20,7 @@ export function CompanionTourPanel({
   onClose,
 }: CompanionTourPanelProps) {
   return (
-    <div className="border-t border-white/10 pt-3">
+    <div>
       <div className="flex items-center justify-between">
         <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--color-telemetry-steel)]">
           Choose a tour
@@ -47,10 +47,10 @@ export function CompanionTourPanel({
                   : "border-white/10 hover:border-white/25",
               )}
             >
-              <span className="font-display text-xs font-semibold text-[var(--color-cloud-linen)]">
+              <span className="font-display text-base leading-tight text-[var(--color-cloud-linen)]">
                 {tour.label}
               </span>
-              <span className="mt-0.5 text-[11px] leading-4 text-[var(--color-telemetry-steel)]">
+              <span className="mt-0.5 text-[13px] leading-5 text-[var(--color-telemetry-steel)]">
                 {tour.description}
               </span>
             </button>

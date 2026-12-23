@@ -163,7 +163,7 @@ function projectCandidates(q: string): { word: string; projects: FlagshipProject
 }
 
 function ambiguousProjectAnswer(word: string, projects: FlagshipProject[], q: string): LocalAnswer {
-  const label = projects[0].title.match(new RegExp(`\\b${word}\\w*`, "i"))?.[0] ?? word;
+  const label = projects.map((p) => p.title).join(" ").match(new RegExp(`\\b${word}\\w*`, "i"))?.[0] ?? word;
   const detail = (p: FlagshipProject) => {
     if (/\b(tool|stack|tech|use[ds]?)\b/.test(q)) return `Tools: ${p.toolsAndServices.join(", ")}.`;
     if (/\b(hard|challenge|problem|difficult)/.test(q)) return firstSentence(p.challengeAndResolution);

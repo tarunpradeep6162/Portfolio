@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUp, Bot, Check, Copy, Mic, Square, TerminalSquare } from "lucide-react";
+import { ArrowUp, Check, Copy, Mic, RotateCcw, Square, TerminalSquare } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { parseBlocks, type RichSegment } from "@/lib/rc01/text";
 import type { BrainMode, ChatActivity, ChatAvailability, ChatMessage } from "@/lib/rc01/useRc01Chat";
@@ -17,7 +17,7 @@ interface CompanionChatProps {
   suggestions: string[];
   onSubmit: (text: string) => void;
   onStop: () => void;
-  onClose: () => void;
+  onNewChat: () => void;
   onOpenConsole: () => void;
   voice: {
     supported: boolean;
@@ -43,7 +43,7 @@ function Inline({ segments }: { segments: RichSegment[] }) {
                   key={index}
                   href={segment.href}
                   download
-                  className="mx-0.5 inline-flex items-center rounded border border-[var(--color-signal-lime)]/50 px-1.5 py-px font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-signal-lime)]"
+                  className="text-[var(--color-signal-lime)] underline underline-offset-4"
                 >
                   {segment.label} ↓
                 </a>
@@ -53,7 +53,7 @@ function Inline({ segments }: { segments: RichSegment[] }) {
               <Link
                 key={index}
                 href={segment.href}
-                className="mx-0.5 inline-flex items-center rounded border border-[var(--color-packet-blue)]/40 px-1.5 py-px font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--color-packet-blue)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-signal-lime)]"
+                className="text-[var(--color-packet-blue)] underline decoration-[var(--color-packet-blue)]/40 underline-offset-4 hover:text-[var(--color-signal-lime)]"
               >
                 {segment.label}
               </Link>
@@ -153,8 +153,13 @@ function Markdown({ text }: { text: string }) {
 }
 
 function TypingDots() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
-    <span className="inline-flex items-center gap-1 py-1" aria-label="RC-01 is typing">
+    <span className="inline-flex items-center gap-1 py-1" role="img" aria-label="RC-01 is typing">
       {[0, 1, 2].map((i) => (
         <span
           key={i}
@@ -162,6 +167,7 @@ function TypingDots() {
           style={{ animationDelay: `${i * 140}ms` }}
         />
       ))}
+      {slow && <span className="ml-2 text-xs text-[var(--color-telemetry-steel)]">Still working on it…</span>}
     </span>
   );
 }
@@ -184,7 +190,7 @@ export function CompanionChat({
   suggestions,
   onSubmit,
   onStop,
-  onClose,
+  onNewChat,
   onOpenConsole,
   voice,
   memoryActive,
@@ -196,13 +202,25 @@ export function CompanionChat({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const busy = activity !== "idle";
 
+  // Ready to type on a computer; on touch screens focusing would throw the
+  // keyboard over the panel before the visitor has seen it.
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    if (availability === "online" && window.matchMedia("(pointer: fine)").matches) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
+  }, [availability]);
 
+  // Follow the answer as it streams, but never push the question off the top:
+  // a long answer should be read from its first line. Stops following once
+  // the visitor scrolls for themselves.
+  const followRef = useRef(true);
   useEffect(() => {
     const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
+    if (!log || !followRef.current) return;
+    const questions = log.querySelectorAll<HTMLElement>("[data-question]");
+    const latest = questions[questions.length - 1];
+    const bottom = log.scrollHeight - log.clientHeight;
+    log.scrollTop = latest ? Math.min(bottom, latest.offsetTop - log.offsetTop) : bottom;
   }, [messages]);
 
   // Auto-grow the composer up to ~5 lines.
@@ -213,6 +231,12 @@ export function CompanionChat({
     el.style.height = `${Math.min(el.scrollHeight, 110)}px`;
   }, [value]);
 
+  const lastMessage = messages[messages.length - 1];
+  const failedQuestion =
+    lastMessage?.role === "assistant" && lastMessage.status === "error"
+      ? messages.findLast((m) => m.role === "user")?.text
+      : undefined;
+
   const lastComplete = [...messages]
     .reverse()
     .find((m) => m.role === "assistant" && (m.status === "done" || m.status === "error" || m.status === "local"));
@@ -220,6 +244,7 @@ export function CompanionChat({
   function submit(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
+    followRef.current = true;
     onSubmit(trimmed);
     setValue("");
   }
@@ -245,26 +270,7 @@ export function CompanionChat({
   }
 
   return (
-    <div className="border-t border-white/10 pt-3">
-      <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--color-telemetry-steel)]">
-          <span
-            className={cn(
-              "h-1.5 w-1.5 rounded-full",
-              availability === "online" ? "bg-[var(--color-signal-lime)]" : "bg-[var(--color-telemetry-steel)]",
-            )}
-          />
-          Chat with RC-01
-        </p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)] hover:text-[var(--color-signal-lime)]"
-        >
-          Close
-        </button>
-      </div>
-
+    <div className="flex min-h-0 flex-1 flex-col">
       <div aria-live="polite" className="sr-only">
         {lastComplete ? `RC-01: ${lastComplete.text}` : ""}
       </div>
@@ -274,39 +280,38 @@ export function CompanionChat({
         role="log"
         aria-live="off"
         aria-label="Conversation with RC-01"
-        className="mt-2 max-h-[min(22rem,45vh)] min-h-[7rem] space-y-3 overflow-y-auto overscroll-contain rounded-lg border border-white/10 bg-black/30 p-2.5"
+        tabIndex={0}
+        onWheel={() => (followRef.current = false)}
+        onTouchMove={() => (followRef.current = false)}
+        onKeyDown={() => (followRef.current = false)}
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1 text-sm leading-6 focus-visible:-outline-offset-2"
       >
         {messages.length === 0 && (
-          <div className="flex gap-2">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-signal-lime)]/15 text-[var(--color-signal-lime)]">
-              <Bot size={13} aria-hidden />
-            </span>
-            <p className="rounded-lg rounded-tl-sm bg-white/[0.06] px-2.5 py-2 text-[12px] leading-5 text-[var(--color-cloud-linen)]">
+          <div className="py-2">
+            <p className="font-display text-2xl leading-tight text-[var(--color-cloud-linen)]">What would you like to know?</p>
+            <p className="mt-2 text-[var(--color-telemetry-steel)]">
               {mode === "local"
-                ? "Hi, I'm RC-01. Ask me about Tarun's projects, skills, experience, certifications, or how to contact him - I'll link the page each answer comes from."
-                : "Hi, I'm RC-01. Ask me anything - cloud, DevOps, code, careers, or Tarun's projects and experience. I'll link the page whenever an answer comes from his portfolio."}
+                ? "I'm RC-01. Ask me about Tarun's projects, skills, experience or how to contact him. I'll link the page each answer comes from."
+                : "I'm RC-01. Ask me about Tarun's work, or anything on cloud and DevOps. I'll link the page when an answer comes from his portfolio."}
             </p>
           </div>
         )}
         {messages.map((message) =>
           message.role === "user" ? (
-            <div key={message.id} className="flex justify-end">
-              <p className="max-w-[85%] whitespace-pre-wrap rounded-lg rounded-tr-sm bg-[var(--color-packet-blue)]/20 px-2.5 py-1.5 text-[12px] leading-5 text-[var(--color-cloud-linen)]">
+            <div key={message.id} data-question className="flex justify-end">
+              <p className="max-w-[85%] whitespace-pre-wrap rounded-lg rounded-tr-sm bg-[var(--color-packet-blue)]/20 px-3 py-2 text-[var(--color-cloud-linen)]">
                 <span className="sr-only">You: </span>
                 {message.text}
               </p>
             </div>
           ) : (
-            <div key={message.id} className="flex gap-2">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-signal-lime)]/15 text-[var(--color-signal-lime)]">
-                <Bot size={13} aria-hidden />
-              </span>
+            <div key={message.id}>
               <div
                 className={cn(
-                  "min-w-0 max-w-[90%] rounded-lg rounded-tl-sm px-2.5 py-2 text-[12px] leading-5",
+                  "min-w-0 break-words border-l pl-3",
                   message.status === "error"
-                    ? "bg-[var(--color-signal-coral)]/10 text-[var(--color-signal-coral)]"
-                    : "bg-white/[0.06] text-[var(--color-cloud-linen)]",
+                    ? "border-[var(--color-signal-coral)] text-[var(--color-signal-coral)]"
+                    : "border-white/20 text-[var(--color-cloud-linen)]",
                 )}
               >
                 {message.actionNotes.map((note, index) => (
@@ -332,14 +337,32 @@ export function CompanionChat({
         )}
       </div>
 
+      {!busy && failedQuestion && (
+        <button
+          type="button"
+          onClick={() => submit(failedQuestion)}
+          className="mt-3 flex min-h-9 shrink-0 items-center gap-1.5 self-start rounded border border-white/20 px-3 text-[13px] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)]"
+        >
+          <RotateCcw size={13} aria-hidden /> Try again
+        </button>
+      )}
+
       {!busy && suggestions.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Suggested questions">
+        <div
+          role="group"
+          className={cn(
+            "mt-3 flex shrink-0 gap-1.5",
+            // One swipeable row once a conversation needs the height.
+            messages.length ? "overflow-x-auto [scrollbar-width:none]" : "flex-wrap",
+          )}
+          aria-label="Suggested questions"
+        >
           {suggestions.map((suggestion) => (
             <button
               key={suggestion}
               type="button"
               onClick={() => submit(suggestion)}
-              className="rounded-full border border-white/15 px-2.5 py-1 text-left text-[11px] leading-4 text-[var(--color-telemetry-steel)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-cloud-linen)]"
+              className="min-h-9 shrink-0 rounded-full border border-white/15 px-3 text-left text-[13px] leading-5 text-[var(--color-telemetry-steel)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-cloud-linen)] focus-visible:-outline-offset-2"
             >
               {suggestion}
             </button>
@@ -355,7 +378,7 @@ export function CompanionChat({
       {voice.error && <p className="mt-2 text-[11px] text-[var(--color-signal-coral)]">{voice.error}</p>}
 
       <form
-        className="mt-2 flex items-end gap-1.5 rounded-lg border border-white/15 bg-black/40 p-1.5 focus-within:border-[var(--color-signal-lime)]"
+        className="mt-3 flex shrink-0 items-end gap-1.5 rounded-lg border border-white/20 bg-black/40 p-1.5 focus-within:border-[var(--color-signal-lime)]"
         onSubmit={(event) => {
           event.preventDefault();
           submit(value);
@@ -380,7 +403,7 @@ export function CompanionChat({
           placeholder={availability === "checking" ? "Connecting…" : mode === "local" ? "Ask about Tarun's work…" : "Ask me anything…"}
           disabled={availability === "checking"}
           autoComplete="off"
-          className="max-h-[110px] min-w-0 flex-1 resize-none bg-transparent px-1 py-1 text-[12px] leading-5 text-[var(--color-cloud-linen)] outline-none placeholder:text-[var(--color-telemetry-steel)]/70 focus-visible:outline-none disabled:opacity-50"
+          className="max-h-[110px] min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-base leading-6 text-[var(--color-cloud-linen)] !shadow-none !outline-none placeholder:text-[var(--color-telemetry-steel)] lg:text-sm disabled:opacity-50"
         />
         {voice.supported && (
           <button
@@ -402,7 +425,7 @@ export function CompanionChat({
             aria-pressed={voice.state === "listening"}
             aria-label={voice.state === "listening" ? "Stop listening" : "Hold to talk"}
             className={cn(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-[var(--color-cloud-linen)] disabled:opacity-40",
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-md border text-[var(--color-cloud-linen)] disabled:opacity-40",
               voice.state === "listening"
                 ? "border-[var(--color-signal-lime)] text-[var(--color-signal-lime)]"
                 : "border-white/15 hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]",
@@ -416,7 +439,7 @@ export function CompanionChat({
             type="button"
             onClick={onStop}
             aria-label="Stop the answer"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-coral)] hover:text-[var(--color-signal-coral)]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-coral)] hover:text-[var(--color-signal-coral)]"
           >
             <Square size={13} aria-hidden />
           </button>
@@ -425,21 +448,32 @@ export function CompanionChat({
             type="submit"
             disabled={!value.trim() || availability !== "online"}
             aria-label="Send question"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--color-signal-lime)] text-[var(--color-control-black)] hover:brightness-110 disabled:bg-white/10 disabled:text-[var(--color-telemetry-steel)]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--color-signal-lime)] text-[var(--color-control-black)] hover:brightness-110 disabled:bg-white/10 disabled:text-[var(--color-telemetry-steel)]"
           >
             <ArrowUp size={15} aria-hidden />
           </button>
         )}
       </form>
 
-      <p className="mt-2 text-[11px] leading-4 text-[var(--color-telemetry-steel)]">
+      <p className="mt-2 shrink-0 text-[11px] leading-4 text-[var(--color-telemetry-steel)]">
         {mode === "local"
-          ? "Offline mode: answers come straight from Tarun's portfolio."
-          : "AI-generated answers can be wrong - portfolio facts link to their source page."}
-        {memoryActive && (
+          ? "Answers come straight from Tarun's portfolio."
+          : "AI answers can be wrong. Portfolio facts link to their page."}
+        {messages.length > 0 && (
           <>
             {" "}
-            RC-01 remembers your visits on this device.{" "}
+            <button
+              type="button"
+              onClick={onNewChat}
+              className="underline underline-offset-2 hover:text-[var(--color-signal-lime)]"
+            >
+              New chat
+            </button>
+          </>
+        )}
+        {memoryActive && (
+          <>
+            {messages.length > 0 ? " · " : " Your visits are remembered on this device. "}
             <button
               type="button"
               onClick={onForget}

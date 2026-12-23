@@ -44,7 +44,7 @@ export function CompanionConsole({ onCommand, onUnknownCommand, onClose }: Compa
   }
 
   return (
-    <div className="border-t border-white/10 pt-3">
+    <div>
       <div className="flex items-center justify-between">
         <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--color-telemetry-steel)]">
           Command console
@@ -61,7 +61,7 @@ export function CompanionConsole({ onCommand, onUnknownCommand, onClose }: Compa
       <div
         role="log"
         aria-label="RC-01 console output"
-        className="mt-2 max-h-28 overflow-y-auto rounded border border-white/10 bg-black/30 p-2 font-mono text-[11px] leading-5 text-[var(--color-cloud-linen)]"
+        className="mt-2 max-h-60 overflow-y-auto rounded border border-white/10 bg-black/30 p-2 font-mono text-[11px] leading-5 text-[var(--color-cloud-linen)]"
       >
         {log.map((entry, index) => (
           <p

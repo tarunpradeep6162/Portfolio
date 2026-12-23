@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Bot } from "lucide-react";
 import { useReducedMotion } from "@/lib/motion/useReducedMotion";
 import { useExperienceState, useExperienceDispatch } from "@/lib/v6/ExperienceProvider";
 import { CompanionPortrait } from "./CompanionPortrait";
@@ -168,10 +167,11 @@ export function CompanionRoot() {
         />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--color-signal-lime)]" />
       </span>
-      <Bot size={18} aria-hidden />
+      {/* eslint-disable-next-line @next/next/no-img-element -- fixed 8 KB portrait */}
+      <img src="/rc01/portrait.webp" alt="" width={36} height={36} loading="lazy" className="h-9 w-9 rounded-full object-cover sm:h-7 sm:w-7" />
       {/* Icon only on phones, where the full label covered page content. */}
       <span className="sr-only font-mono text-[11px] font-bold uppercase tracking-[0.14em] sm:not-sr-only">
-        Activate RC-01
+        Ask RC-01
       </span>
     </button>
   );

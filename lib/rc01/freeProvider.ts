@@ -64,31 +64,107 @@ type StreamOptions = {
 /** Overloaded, rate-limited, erroring, or retired: worth trying the next model. */
 const RETRYABLE = new Set([404, 408, 429, 500, 502, 503, 504]);
 
+/** Give a model this long to start answering before the next one joins the race. */
+const HEDGE_MS = 3500;
+/** No model has produced a word by now: give up, so the caller can fall back. */
+const START_DEADLINE_MS = 10_000;
+/** An answer that goes silent for this long mid-stream is treated as lost. */
+const STALL_MS = 12_000;
+
+interface Timing {
+  hedgeMs?: number;
+  startDeadlineMs?: number;
+  stallMs?: number;
+}
+
 /**
- * Streams from the first model in the chain that starts answering. Failover
- * only happens before any text has been yielded - never mid-answer.
+ * Streams from whichever model starts answering first. The chain is tried in
+ * order, but a model that fails *or is merely slow* brings the next one in,
+ * and an overall deadline guarantees the caller hears back: free tiers are
+ * often overloaded and can otherwise hang for minutes. Failover only ever
+ * happens before any text has been yielded - never mid-answer.
  */
 export async function* streamFreeChat(
   config: FreeProviderConfig,
   options: StreamOptions,
   onFailover?: (model: string, error: FreeProviderError) => void,
+  { hedgeMs = HEDGE_MS, startDeadlineMs = START_DEADLINE_MS, stallMs = STALL_MS }: Timing = {},
 ): AsyncGenerator<string> {
-  let lastError: FreeProviderError | undefined;
-  for (const model of config.models) {
-    let yielded = false;
-    try {
-      for await (const text of streamModel(config, model, options)) {
-        yielded = true;
-        yield text;
+  type Runner = { stream: AsyncGenerator<string>; abort: AbortController };
+  const runners: Runner[] = [];
+  const abortAll = () => runners.forEach((runner) => runner.abort.abort());
+  options.signal?.addEventListener("abort", abortAll, { once: true });
+
+  try {
+    const winner = await new Promise<Runner & { first: string | null }>((resolve, reject) => {
+      let next = 0;
+      let running = 0;
+      let settled = false;
+      let hedge: ReturnType<typeof setTimeout> | undefined;
+      let lastError = new FreeProviderError(`${config.name}: no models configured`, 500);
+      const settle = (finish: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(hedge);
+        clearTimeout(deadline);
+        finish();
+      };
+      const deadline = setTimeout(
+        () => settle(() => reject(new FreeProviderError(`${config.name}: no answer in ${startDeadlineMs}ms`, 504))),
+        startDeadlineMs,
+      );
+      const startNext = () => {
+        clearTimeout(hedge);
+        if (settled) return;
+        const model = config.models[next++];
+        if (!model) {
+          if (running === 0) settle(() => reject(lastError));
+          return;
+        }
+        const abort = new AbortController();
+        if (options.signal?.aborted) abort.abort();
+        const runner = { stream: streamModel(config, model, { ...options, signal: abort.signal }), abort };
+        runners.push(runner);
+        running++;
+        hedge = setTimeout(startNext, hedgeMs);
+        runner.stream.next().then(
+          ({ value, done }) => settle(() => resolve({ ...runner, first: done ? null : value })),
+          (error: unknown) => {
+            running--;
+            if (settled) return;
+            if (!(error instanceof FreeProviderError) || !RETRYABLE.has(error.status)) {
+              settle(() => reject(error));
+              return;
+            }
+            lastError = error;
+            onFailover?.(model, error);
+            startNext();
+          },
+        );
+      };
+      startNext();
+    });
+
+    for (const runner of runners) if (runner.abort !== winner.abort) runner.abort.abort();
+    if (winner.first === null) return;
+    yield winner.first;
+    for (;;) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const stalled = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new FreeProviderError(`${config.name}: answer stalled`, 504)), stallMs);
+      });
+      try {
+        const { value, done } = await Promise.race([winner.stream.next(), stalled]);
+        if (done) return;
+        yield value;
+      } finally {
+        clearTimeout(timer);
       }
-      return;
-    } catch (error) {
-      if (yielded || !(error instanceof FreeProviderError) || !RETRYABLE.has(error.status)) throw error;
-      lastError = error;
-      onFailover?.(model, error);
     }
+  } finally {
+    options.signal?.removeEventListener("abort", abortAll);
+    abortAll();
   }
-  throw lastError ?? new FreeProviderError(`${config.name}: no models configured`, 500);
 }
 
 /** Streams text deltas from an OpenAI-compatible /chat/completions endpoint. */
@@ -104,6 +180,8 @@ async function* streamModel(
       model,
       stream: true,
       max_tokens: maxTokens,
+      // Gemini "thinks" before its first word; a chat widget needs it brief.
+      ...(config.name === "gemini" ? { reasoning_effort: "low" } : {}),
       messages: [{ role: "system", content: system }, ...turns],
     }),
     signal,

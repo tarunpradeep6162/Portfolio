@@ -29,8 +29,29 @@ export interface ChatCallbacks {
 
 const MAX_SPOKEN_SENTENCES = 6;
 
-let nextId = 0;
-const id = () => `m${++nextId}`;
+const id = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+/** The conversation survives page changes and closing the panel, for this tab only. */
+const STORAGE_KEY = "rc01-chat";
+const MAX_STORED = 40;
+
+function readStored(): ChatMessage[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const stored: unknown = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(stored)) return [];
+    return stored.filter(
+      (m): m is ChatMessage =>
+        typeof m?.id === "string" &&
+        typeof m.text === "string" &&
+        (m.role === "user" || m.role === "assistant") &&
+        ["done", "error", "local"].includes(m.status) &&
+        Array.isArray(m.actionNotes),
+    );
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Client for /api/rc01: owns the transcript, streams answers, splits them
@@ -42,7 +63,7 @@ export function useRc01Chat(callbacks: ChatCallbacks) {
   const [availability, setAvailability] = useState<ChatAvailability>("checking");
   const [mode, setMode] = useState<BrainMode>("local");
   const [activity, setActivity] = useState<ChatActivity>("idle");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(readStored);
   const abortRef = useRef<AbortController | null>(null);
   const callbacksRef = useRef(callbacks);
 
@@ -66,6 +87,21 @@ export function useRc01Chat(callbacks: ChatCallbacks) {
       cancelled = true;
       abortRef.current?.abort();
     };
+  }, []);
+
+  useEffect(() => {
+    if (activity !== "idle") return;
+    try {
+      if (messages.length) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-MAX_STORED)));
+      else sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Storage blocked or full: the conversation just lives in memory.
+    }
+  }, [messages, activity]);
+
+  const clear = useCallback(() => {
+    abortRef.current?.abort();
+    setMessages([]);
   }, []);
 
   const patchMessage = useCallback((messageId: string, patch: (m: ChatMessage) => ChatMessage) => {
@@ -203,5 +239,5 @@ export function useRc01Chat(callbacks: ChatCallbacks) {
     [messages, patchMessage],
   );
 
-  return { availability, mode, activity, messages, send, stop, addLocalMessage };
+  return { availability, mode, activity, messages, send, stop, clear, addLocalMessage };
 }

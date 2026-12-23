@@ -1201,20 +1201,11 @@ samp {
 /* Finger-sized targets: small caps links are 17px tall by themselves. The
    pseudo-element grows the touch area without moving any layout. */
 @media (pointer: coarse) {
-  a.font-mono,
-  .font-mono > a,
-  .font-mono > li > a,
-  nav a,
-  dd > a,
-  button.font-mono {
+  /* Never touch links that are already positioned (the fixed skip link). */
+  :is(a.font-mono, .font-mono > a, .font-mono > li > a, nav a, dd > a, button.font-mono):not(.fixed, .absolute) {
     position: relative;
   }
-  a.font-mono::after,
-  .font-mono > a::after,
-  .font-mono > li > a::after,
-  nav a::after,
-  dd > a::after,
-  button.font-mono::after {
+  :is(a.font-mono, .font-mono > a, .font-mono > li > a, nav a, dd > a, button.font-mono):not(.fixed, .absolute)::after {
     content: "";
     position: absolute;
     inset: -8px 0;

@@ -28,7 +28,7 @@ async function openAsk(page: Page) {
   // Wait for hydration: a click on the server-rendered Activate button
   // before React attaches its handler is silently dropped.
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /activate rc-01/i }).click();
+  await page.getByRole("button", { name: /ask rc-01$/i }).click();
   await page.getByRole("region", { name: /RC-01 Reliability Companion panel/i }).waitFor();
   // Chat is RC-01's default surface on the desktop dock.
   await expect(page.getByRole("button", { name: /^chat$/i })).toHaveAttribute("aria-pressed", "true");
@@ -142,5 +142,40 @@ test.describe("RC-01 Ask mode", () => {
     await page.keyboard.press("Enter");
     await expect(page.getByRole("log", { name: /conversation with rc-01/i })).toContainText("Give me a minute.");
     await expect(page.getByLabel(/ask rc-01 a question/i)).toBeEnabled();
+  });
+
+  test("a failed question can be retried with one click", async ({ page }) => {
+    let posts = 0;
+    await page.route("**/api/rc01", async (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ json: { enabled: true } });
+      posts++;
+      return posts === 1
+        ? route.fulfill({ status: 429, json: { error: "Give me a minute.", fallback: true } })
+        : route.fulfill({ body: ndjson([{ type: "text", text: "Here you go." }, { type: "done", reason: "complete" }]) });
+    });
+    await openAsk(page);
+    await page.getByLabel(/ask rc-01 a question/i).fill("hello");
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: /try again/i }).click();
+    await expect(page.getByRole("log", { name: /conversation with rc-01/i })).toContainText("Here you go.");
+  });
+
+  test("the conversation survives a reload, and New chat clears it", async ({ page }) => {
+    await mockRc01(page, {
+      enabled: true,
+      events: [{ type: "text", text: "A remembered answer." }, { type: "done", reason: "complete" }],
+    });
+    await openAsk(page);
+    await page.getByLabel(/ask rc-01 a question/i).fill("remember this");
+    await page.keyboard.press("Enter");
+    const log = page.getByRole("log", { name: /conversation with rc-01/i });
+    await expect(log).toContainText("A remembered answer.");
+    await expect(page.getByRole("button", { name: /send question/i })).toBeVisible();
+    await openAsk(page);
+    await expect(log).toContainText("A remembered answer.");
+    await page.getByRole("button", { name: /new chat/i }).click();
+    await expect(log).not.toContainText("A remembered answer.");
+    await openAsk(page);
+    await expect(log).not.toContainText("A remembered answer.");
   });
 });

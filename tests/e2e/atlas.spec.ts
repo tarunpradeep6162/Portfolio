@@ -98,7 +98,7 @@ test.describe("Living Infrastructure Atlas: intent-loaded 3D view and one-canvas
     page,
   }) => {
     await page.goto("/work/project-aurora");
-    await page.getByRole("button", { name: /activate rc-01/i }).click();
+    await page.getByRole("button", { name: /ask rc-01$/i }).click();
     await page
       .getByRole("region", { name: /RC-01 Reliability Companion panel/i })
       .waitFor();

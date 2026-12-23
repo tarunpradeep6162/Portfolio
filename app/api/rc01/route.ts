@@ -230,7 +230,7 @@ export async function POST(request: NextRequest) {
           // Nothing reached the visitor yet: answer from the built-in engine
           // instead of showing an error.
           console.error(JSON.stringify({ event: "rc01.claude_fallback_local", message: String(error) }));
-          sendLocal(send, latest);
+          sendLocal(send, latest, true);
         } else if (error instanceof Anthropic.RateLimitError) {
           send({ type: "error", message: "RC-01 is at capacity right now. Try again in a moment.", fallback: true });
         } else if (error instanceof Anthropic.AuthenticationError) {
@@ -277,8 +277,13 @@ function logUsage(message: Anthropic.Beta.BetaMessage) {
   );
 }
 
-function sendLocal(send: (event: Rc01StreamEvent) => void, question: string) {
+const AI_BUSY =
+  "The AI service is busy right now, so that one's beyond me for a moment. I can still answer questions about Tarun's projects, skills, experience and contact details - or try again shortly.";
+
+/** `aiBusy`: a model was meant to answer but didn't, so "offline mode" would be the wrong explanation. */
+function sendLocal(send: (event: Rc01StreamEvent) => void, question: string, aiBusy = false) {
   const local = answerLocally(question);
+  if (aiBusy && !local.grounded) local.text = AI_BUSY;
   // Word-sized chunks so the client's streaming path (typing, live speech)
   // behaves the same as with a model.
   for (const piece of local.text.match(/\S+\s*|\s+/g) ?? []) send({ type: "text", text: piece });
@@ -322,12 +327,12 @@ function streamAlternative(
             sentText = true;
             send({ type: "text", text });
           }
-          if (!sentText) sendLocal(send, latest);
+          if (!sentText) sendLocal(send, latest, true);
           else send({ type: "done", reason: "complete" });
         } catch (error) {
           if (request.signal.aborted) return;
           console.error(JSON.stringify({ event: "rc01.free_provider_error", provider: config.name, message: String(error) }));
-          if (!sentText) sendLocal(send, latest);
+          if (!sentText) sendLocal(send, latest, true);
           else send({ type: "error", message: "RC-01 lost its connection. Try again.", fallback: true });
         }
       } finally {

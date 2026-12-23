@@ -54,7 +54,7 @@ async function keep3D(page: Page) {
 }
 
 async function activate(page: Page) {
-  await page.getByRole("button", { name: /activate rc-01/i }).click();
+  await page.getByRole("button", { name: /ask rc-01$/i }).click();
   await page.getByRole("region", { name: /RC-01 Reliability Companion panel/i }).waitFor();
 }
 
@@ -172,6 +172,7 @@ test.describe("RC-01 Reliability Companion", () => {
     await activate(page);
     await page.waitForTimeout(800);
     expect(await page.locator("canvas").count()).toBe(1);
+    await page.getByRole("button", { name: /rc-01 settings/i }).click();
     await page.getByRole("button", { name: /turn on low-power mode/i }).click();
     await page.waitForTimeout(300);
     expect(await page.locator("canvas").count()).toBe(0);
@@ -216,7 +217,7 @@ test.describe("RC-01 Reliability Companion", () => {
         const el = document.activeElement;
         return el?.getAttribute("aria-label") || el?.textContent || "";
       });
-      if (/activate rc-01/i.test(label)) {
+      if (/ask rc-01$/i.test(label)) {
         reachedActivate = true;
         break;
       }
@@ -240,7 +241,7 @@ test.describe("RC-01 Reliability Companion", () => {
       const el = document.activeElement;
       return el?.getAttribute("aria-label") || el?.textContent || "";
     });
-    expect(refocusedLabel).toMatch(/activate rc-01/i);
+    expect(refocusedLabel).toMatch(/ask rc-01$/i);
   });
 
   test("Escape closes an open subpanel without deactivating the companion", async ({ page }) => {
@@ -412,6 +413,7 @@ test.describe("RC-01 Reliability Companion", () => {
     await expect(fallback).toBeVisible({ timeout: 45_000 });
     await expect(page.locator("canvas")).toHaveCount(0);
     // The visitor's saved low-power preference is untouched.
+    await page.getByRole("button", { name: /rc-01 settings/i }).click();
     await expect(page.getByRole("button", { name: /turn on low-power mode/i })).toBeVisible();
 
     // Back to normal speed; the override itself is what's under test now.
@@ -607,50 +609,35 @@ test.describe("RC-01 Reliability Companion", () => {
     });
   });
 
-  test.describe("v5.1: mobile collapsed/medium/expanded states", () => {
+  test.describe("phone sheet", () => {
     test.use({ viewport: { width: 375, height: 812 } });
 
-    test("activation begins in the collapsed peek state, hero CTA still visible", async ({
-      page,
-    }) => {
+    test("opens straight into the chat, ready to use, without loading the 3D robot", async ({ page }) => {
       await page.goto("/");
       await activate(page);
-      await page.waitForTimeout(400);
-      // Collapsed peek: the header-only state (reuses "minimised") - no
-      // canvas/portrait, no controls row, just the header and its note.
-      await expect(page.getByRole("button", { name: /^speak$/i })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: /restore rc-01/i })).toBeVisible();
-      // The hero CTA must still be visible - collapsed must not hide it.
-      await expect(page.getByRole("link", { name: /explore the systems/i })).toBeVisible();
-    });
-
-    test("restoring from collapsed enters medium (canvas/controls visible, no tour/console)", async ({
-      page,
-    }) => {
-      await page.goto("/");
-      await activate(page);
-      await page.getByRole("button", { name: /restore rc-01/i }).click();
-      await page.waitForTimeout(400);
-      await expect(page.getByRole("button", { name: /^speak$/i })).toBeVisible();
-      await expect(page.getByText("Choose a tour")).toHaveCount(0);
-      // Medium is not expanded - the mobile-only expand toggle should say
-      // "Expand", not "Collapse".
+      await expect(page.getByLabel(/ask rc-01 a question/i)).toBeVisible();
+      await expect(page.getByRole("log", { name: /conversation with rc-01/i })).toBeInViewport();
+      await expect(page.getByRole("region", { name: /RC-01 Reliability Companion panel/i }).locator("canvas")).toHaveCount(0);
       await expect(page.getByRole("button", { name: /^expand rc-01$/i })).toBeVisible();
     });
 
-    test("opening Tours moves to expanded automatically, no horizontal overflow, Close/Minimise/Stop retained", async ({
-      page,
-    }) => {
+    test("minimising leaves a small bar and uncovers the page; restoring returns to the chat", async ({ page }) => {
       await page.goto("/");
       await activate(page);
+      await page.getByRole("button", { name: /minimise rc-01/i }).click();
+      const bar = await page.getByRole("region", { name: /RC-01 Reliability Companion panel/i }).boundingBox();
+      expect(bar!.height).toBeLessThan(90);
+      await expect(page.getByRole("link", { name: /explore the systems/i })).toBeInViewport();
       await page.getByRole("button", { name: /restore rc-01/i }).click();
+      await expect(page.getByLabel(/ask rc-01 a question/i)).toBeVisible();
+    });
+
+    test("opening Tours expands the sheet, keeps every control, no horizontal overflow", async ({ page }) => {
+      await page.goto("/");
+      await activate(page);
       await page.getByRole("button", { name: /^tours$/i }).click();
-      await page.waitForTimeout(400);
-      await expect(
-        page.getByRole("button", { name: /collapse rc-01 to medium size/i }),
-      ).toBeVisible();
+      await expect(page.getByRole("button", { name: /collapse rc-01 to medium size/i })).toBeVisible();
       await expect(page.getByText("Choose a tour")).toBeVisible();
-      // The three required controls remain reachable in the expanded state.
       await expect(page.getByRole("button", { name: "Deactivate RC-01" })).toBeVisible();
       await expect(page.getByRole("button", { name: /minimise rc-01/i })).toBeVisible();
       await expect(page.getByRole("button", { name: "Stop RC-01" })).toBeVisible();
@@ -660,40 +647,42 @@ test.describe("RC-01 Reliability Companion", () => {
       expect(overflow).toBe(false);
     });
 
-    test("minimising from expanded returns to collapsed peek and resets the expand toggle", async ({
-      page,
-    }) => {
+    test("minimising from expanded resets to medium", async ({ page }) => {
       await page.goto("/");
       await activate(page);
-      await page.getByRole("button", { name: /restore rc-01/i }).click();
       await page.getByRole("button", { name: /^tours$/i }).click();
       await page.getByRole("button", { name: /minimise rc-01/i }).click();
-      await page.waitForTimeout(400);
-      await expect(page.getByRole("button", { name: /restore rc-01/i })).toBeVisible();
-      await expect(page.getByRole("button", { name: /^speak$/i })).toHaveCount(0);
-      // Restoring again should land back in medium, not still-expanded.
       await page.getByRole("button", { name: /restore rc-01/i }).click();
-      await page.waitForTimeout(300);
       await expect(page.getByRole("button", { name: /^expand rc-01$/i })).toBeVisible();
     });
 
-    test("focus returns to the Activate button after deactivating from the expanded state", async ({
-      page,
-    }) => {
+    test("focus returns to the Ask button after closing from the expanded state", async ({ page }) => {
       await page.goto("/");
       await activate(page);
-      await page.getByRole("button", { name: /restore rc-01/i }).click();
       await page.getByRole("button", { name: /^tours$/i }).click();
       await page.getByRole("button", { name: "Deactivate RC-01" }).click();
-      await page.waitForTimeout(300);
-      // The Activate button's accessible name comes from its visible text
-      // content, not an aria-label (unlike the panel's other controls) - see
-      // the equivalent keyboard-Escape check above.
-      const focusedLabel = await page.evaluate(() => {
-        const el = document.activeElement;
-        return el?.getAttribute("aria-label") || el?.textContent || "";
-      });
-      expect(focusedLabel).toMatch(/activate rc-01/i);
+      await expect(page.getByRole("button", { name: /ask rc-01$/i })).toBeFocused();
     });
+  });
+
+  test("on a touch phone the page and panel fit the screen exactly", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto("/");
+    // The skip link must stay out of the flow (it once pushed the header down).
+    expect(await page.getByRole("banner").evaluate((el) => el.getBoundingClientRect().top)).toBeLessThanOrEqual(1);
+    await activate(page);
+    expect(await page.evaluate(() => window.innerWidth)).toBe(390);
+    const box = await page.getByRole("region", { name: /RC-01 Reliability Companion panel/i }).boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    await context.close();
+  });
+
+  test("minimised on desktop gives the page its full width back", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await activate(page);
+    await page.getByRole("button", { name: /minimise rc-01/i }).click();
+    await expect(page.locator("body")).toHaveCSS("padding-right", "0px");
   });
 });

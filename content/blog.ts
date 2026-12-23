@@ -34,7 +34,7 @@ export const blogPosts: BlogPost[] = [
     content: `
 I built two Jenkins pipelines, one for a Python app tested with pytest and one for a Node.js app tested with Jest. Both follow the same order: run the tests, measure coverage, send the results to SonarQube, wait for its verdict, and only then build a Docker image.
 
-The first runs were green. That told me the happy path worked. It did not tell me whether a bad build would be stopped.
+A green run shows that the happy path works. It does not show whether a bad build would be stopped.
 
 ## The gate
 
@@ -145,7 +145,7 @@ I pushed 1.0 and 1.1 manually, ran 1.1 on the second host, and Jenkins built and
 
 I turned on scan-on-push, so every image is checked when it arrives. The scan of 1.1 was not clean: **4 critical and 27 high** findings, plus 28 medium, 13 low and 5 undefined.
 
-That was useful to see. The application was a few lines of Java, but an image also carries everything underneath the application, and the scan covers all of it.
+That was useful to see. The application was one small Java file, but an image also carries everything underneath the application, and the scan covers all of it.
 
 A lifecycle policy keeps the latest 5 images and expires the rest, so old versions do not pile up.
 
@@ -195,7 +195,7 @@ A stop command returns before the instance has stopped. Reading the state straig
 The AWS CLI has waiters for this:
 
 \`\`\`bash
-aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+aws ec2 wait instance-stopped --instance-ids <instance-id>
 \`\`\`
 
 The pipeline records the state before it acts, waits for the instance to settle, and then prints a before and after summary. Each run leaves its own record in the Jenkins log.

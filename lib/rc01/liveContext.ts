@@ -23,7 +23,8 @@ const words = (text: string) => new Set(text.toLowerCase().match(/[a-z0-9]{4,}/g
 export function articleFor(question: string, path: string): BlogPost | null {
   const open = blogPosts.find((post) => path === `/blog/${post.slug}`);
   if (open) return open;
-  if (!/\b(article|blog|post|write-?up|wrote|written)\b/i.test(question)) return null;
+  // A pasted job description may say "written" or "post"; it isn't about an article.
+  if (question.length > 300 || !/\b(article|blog|post|write-?up|wrote|written)\b/i.test(question)) return null;
   const asked = words(question);
   let best: { post: BlogPost; hits: number } | null = null;
   for (const post of blogPosts) {

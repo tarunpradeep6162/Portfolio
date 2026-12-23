@@ -55,6 +55,7 @@ describe("live context", () => {
   it("finds an article by subject, and none for unrelated questions", () => {
     expect(articleFor(`What does the article about ${post.title} say?`, "/")?.slug).toBe(post.slug);
     expect(articleFor("What is Docker?", "/")).toBeNull();
+    expect(articleFor(`Jenkins and SonarQube role, good written communication. ${"Requirements. ".repeat(30)}`, "/")).toBeNull();
   });
 
   it("lists only his own repositories", () => {

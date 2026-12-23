@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useSoundEnabled } from "@/lib/cinema/sound";
+import { RC01_THEMES, type Rc01Theme } from "./themes";
 
 export type Cue = "activate" | "success" | "error" | "servo" | "think" | "message" | "listen";
 
@@ -11,8 +13,12 @@ export type Cue = "activate" | "success" | "error" | "servo" | "think" | "messag
  * called while `enabled` is true, and every cue is a short, quiet layer
  * (peak gain <= 0.06) so it reads as texture, not notification spam.
  */
-export function useCompanionSound(enabled: boolean) {
+export function useCompanionSound(enabled: boolean, theme: Rc01Theme, resting: boolean) {
   const contextRef = useRef<AudioContext | null>(null);
+  const siteSoundOn = useSoundEnabled();
+  const { root } = RC01_THEMES[theme];
+  // Cues are written for the Signal theme's root and follow the room's pitch.
+  const pitch = root / RC01_THEMES.signal.root;
 
   const getContext = useCallback((): AudioContext | null => {
     if (typeof window === "undefined") return null;
@@ -40,8 +46,8 @@ export function useCompanionSound(enabled: boolean) {
         const osc = ctx.createOscillator();
         const amp = ctx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(frequency, now + start);
-        if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, now + start + duration);
+        osc.frequency.setValueAtTime(frequency * pitch, now + start);
+        if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo * pitch, now + start + duration);
         amp.gain.setValueAtTime(0.0001, now + start);
         amp.gain.exponentialRampToValueAtTime(gain, now + start + 0.015);
         amp.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
@@ -99,7 +105,54 @@ export function useCompanionSound(enabled: boolean) {
           break;
       }
     },
-    [enabled, getContext],
+    [enabled, getContext, pitch],
+  );
+
+  // Room tone: a soft open fifth that breathes, only while interface sounds
+  // are on, and never on top of the site's own ambient drone.
+  useEffect(() => {
+    if (!enabled || resting || siteSoundOn) return;
+    const ctx = getContext();
+    if (!ctx) return;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, ctx.currentTime);
+    out.gain.exponentialRampToValueAtTime(0.014, ctx.currentTime + 2.5);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 520;
+    const breath = ctx.createOscillator();
+    breath.frequency.value = 0.07;
+    const depth = ctx.createGain();
+    depth.gain.value = 160;
+    breath.connect(depth).connect(filter.frequency);
+    const voices = [root, root * 1.5, root * 2.003].map((frequency) => {
+      const osc = ctx.createOscillator();
+      osc.type = "triangle";
+      osc.frequency.value = frequency;
+      osc.connect(filter);
+      return osc;
+    });
+    filter.connect(out).connect(ctx.destination);
+    for (const osc of [breath, ...voices]) osc.start();
+    const onVisibility = () => void (document.hidden ? ctx.suspend() : ctx.resume());
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      const end = ctx.currentTime + 0.6;
+      out.gain.cancelScheduledValues(ctx.currentTime);
+      out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
+      for (const osc of [breath, ...voices]) osc.stop(end);
+    };
+  }, [enabled, resting, siteSoundOn, root, getContext]);
+
+  // Release the audio device once the panel is closed and the tone has faded.
+  useEffect(
+    () => () => {
+      const ctx = contextRef.current;
+      contextRef.current = null;
+      if (ctx) window.setTimeout(() => void ctx.close().catch(() => undefined), 800);
+    },
+    [],
   );
 
   // Stable identity so callers can list `sound` as an effect dependency.

@@ -59,6 +59,8 @@ import { qualityPresets, resolveQualityTier, type CompanionState } from "@/lib/c
 import { useExperienceDispatch, useExperienceState } from "@/lib/v6/ExperienceProvider";
 import { CompanionCanvas } from "./CompanionCanvas";
 import { CompanionPortrait } from "./CompanionPortrait";
+import { CompanionStage } from "./CompanionStage";
+import { RC01_THEMES, rc01ThemeNames } from "@/lib/companion/themes";
 import { CompanionTourPanel } from "./CompanionTourPanel";
 import { CompanionConsole } from "./CompanionConsole";
 import { CompanionChat } from "./CompanionChat";
@@ -83,6 +85,10 @@ const STATE_LABELS: Record<CompanionState, string> = {
 
 const iconButton =
   "flex h-9 w-9 shrink-0 items-center justify-center rounded border border-white/15 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] aria-pressed:border-[var(--color-signal-lime)]/60 aria-pressed:text-[var(--color-signal-lime)]";
+
+/** Header controls stay quiet until needed, so the name and status lead. */
+const headerButton =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-telemetry-steel)] transition-colors hover:bg-white/10 hover:text-[var(--color-cloud-linen)] aria-pressed:text-[var(--color-signal-lime)]";
 
 type Subpanel = "none" | "tours" | "console" | "chat";
 
@@ -150,7 +156,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
   }, []);
 
   const usingRealSpeech = speech.supported && !preferences.muted;
-  const sound = useCompanionSound(preferences.soundOn);
+  const sound = useCompanionSound(preferences.soundOn, preferences.theme, companionState === "sleep");
 
   // Boot -> greeting -> idle, once per activation. Purely visual, no speech.
   // The activation chime (if enabled) fires here because this effect runs
@@ -770,12 +776,14 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
       ref={panelRef}
       role="region"
       aria-label="RC-01 Reliability Companion panel"
+      data-rc01-theme={preferences.theme}
+      data-rc01-mood={voice.state === "listening" ? "listening" : companionState}
       // Phones and tablets: a bottom sheet with a medium and an expanded
       // height. Desktop (>=1024px): a dock below the sticky header, in the
       // space [data-rc01-docked] in globals.css reserves, so it never covers
       // the page. Minimised, both become a small bar in the corner.
       className={cn(
-        "fixed inset-x-3 bottom-3 z-50 flex flex-col overflow-hidden rounded-lg border border-white/15 bg-[var(--color-control-black)]/97 shadow-[0_20px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl print:hidden sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[23rem]",
+        "rc01-panel fixed inset-x-3 bottom-3 z-50 flex flex-col overflow-hidden rounded-xl border border-white/10 backdrop-blur-xl print:hidden sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[23rem]",
         !minimised &&
           (mobileExpanded
             ? "h-[calc(100dvh-1.5rem)] pb-[env(safe-area-inset-bottom)]"
@@ -790,23 +798,23 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
 
       {/* Header: identity, status, and the controls that must always be
           reachable whatever is open below. */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 p-3">
+      <div className={cn("flex shrink-0 items-center justify-between gap-3 p-3", !minimised && "pb-2")}>
         <div className="flex min-w-0 items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- fixed 8 KB portrait */}
           <img
             src="/rc01/portrait.webp"
             alt=""
-            width={40}
-            height={40}
-            className="h-10 w-10 shrink-0 rounded-full border border-white/15 object-cover"
+            width={44}
+            height={44}
+            className="rc01-portrait rc01-halo h-11 w-11 shrink-0 rounded-full object-cover"
           />
           <div className="min-w-0">
-            <p className="font-display text-lg leading-tight text-[var(--color-cloud-linen)]">RC-01</p>
+            <p className="font-display text-[1.35rem] leading-tight text-[var(--color-cloud-linen)]">RC-01</p>
             <p className="flex items-center gap-1.5 truncate text-xs text-[var(--color-telemetry-steel)]">
               <span
                 aria-hidden
                 className={cn(
-                  "h-1.5 w-1.5 shrink-0 rounded-full",
+                  "rc01-status h-1.5 w-1.5 shrink-0 rounded-full",
                   companionState === "error" ? "bg-[var(--color-signal-coral)]" : "bg-[var(--color-signal-lime)]",
                 )}
               />
@@ -814,7 +822,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
             onClick={() => {
@@ -824,7 +832,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
             aria-pressed={preferences.muted}
             aria-label={preferences.muted ? "Unmute RC-01" : "Mute RC-01"}
             title={preferences.muted ? "Answers are silent" : "Answers are read aloud"}
-            className={iconButton}
+            className={headerButton}
           >
             {preferences.muted ? <VolumeX size={15} aria-hidden /> : <Volume2 size={15} aria-hidden />}
           </button>
@@ -834,7 +842,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
               onClick={() => setMobileExpanded((value) => !value)}
               aria-pressed={mobileExpanded}
               aria-label={mobileExpanded ? "Collapse RC-01 to medium size" : "Expand RC-01"}
-              className={cn(iconButton, "lg:hidden")}
+              className={cn(headerButton, "lg:hidden")}
             >
               {mobileExpanded ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}
             </button>
@@ -847,7 +855,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
             }}
             aria-pressed={minimised}
             aria-label={minimised ? "Restore RC-01" : "Minimise RC-01"}
-            className={iconButton}
+            className={headerButton}
           >
             {minimised ? <ChevronUp size={16} aria-hidden /> : <Minus size={16} aria-hidden />}
           </button>
@@ -859,7 +867,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
               onDeactivate();
             }}
             aria-label="Deactivate RC-01"
-            className={cn(iconButton, "hover:border-[var(--color-signal-coral)] hover:text-[var(--color-signal-coral)]")}
+            className={cn(headerButton, "hover:text-[var(--color-signal-coral)]")}
           >
             <X size={16} aria-hidden />
           </button>
@@ -895,14 +903,29 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
           onClick={() => setSettingsOpen((value) => !value)}
           aria-expanded={settingsOpen}
           aria-label="RC-01 settings"
-          className="flex min-h-11 w-11 items-center justify-center border-l border-white/10 text-[var(--color-telemetry-steel)] hover:text-[var(--color-cloud-linen)] focus-visible:-outline-offset-2 aria-expanded:text-[var(--color-signal-lime)]"
+          className="flex min-h-11 w-11 items-center justify-center text-[var(--color-telemetry-steel)] hover:text-[var(--color-cloud-linen)] focus-visible:-outline-offset-2 aria-expanded:text-[var(--color-signal-lime)]"
         >
           <Settings2 size={15} aria-hidden />
         </button>
       </div>
 
       {settingsOpen && (
-        <div className="grid shrink-0 grid-cols-3 gap-1.5 border-b border-white/10 p-3">
+        <div className="shrink-0 border-b border-white/10 p-3">
+        <div role="group" aria-label="RC-01 theme" className="mb-1.5 grid grid-cols-3 gap-1.5">
+          {rc01ThemeNames.map((name) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => update({ theme: name })}
+              aria-pressed={preferences.theme === name}
+              className="flex min-h-11 items-center justify-center gap-2 rounded border border-white/10 text-[13px] text-[var(--color-telemetry-steel)] transition-colors hover:text-[var(--color-cloud-linen)] aria-pressed:border-[var(--color-signal-lime)]/60 aria-pressed:text-[var(--color-cloud-linen)]"
+            >
+              <span aria-hidden className="h-3 w-3 rounded-full" style={{ background: RC01_THEMES[name].accent }} />
+              {RC01_THEMES[name].label}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-3 gap-1.5">
           {(
             [
               {
@@ -943,24 +966,22 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
             </button>
           ))}
         </div>
+        </div>
       )}
 
       {/* On phones the chat gets the whole sheet; the robot (and its 3D
           canvas) only appears with the tours and the console. */}
       {(isDesktop || subpanel !== "chat") && (
-      <div
+      <CompanionStage
         className={cn(
-          "relative w-full shrink-0 overflow-hidden border-b border-white/10 transition-[height] duration-300",
-          hasConversation && subpanel === "chat" ? "h-36" : "h-48",
+          "relative w-full shrink-0 overflow-hidden transition-[height] duration-300",
+          hasConversation && subpanel === "chat" ? "h-40" : "h-60",
         )}
-        style={{
-          background:
-            "radial-gradient(circle at 50% 38%, #0a2547 0%, #0f1012 62%, #0b0b0c 100%)",
-        }}
       >
         {show3D ? (
           <CompanionCanvas
             state={companionState}
+            theme={preferences.theme}
             quality={qualityPresets[qualityTier]}
             accentColor={projectAccent}
             onError={() => setCanvasErrored(true)}
@@ -977,12 +998,12 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
           <div className="flex h-full items-start justify-center pt-2">
             <CompanionPortrait
               variant={portraitVariant}
-              className={cn("rounded-full", hasConversation && subpanel === "chat" ? "h-20 w-20" : "h-32 w-32")}
+              className={cn("rc01-halo rounded-full border-0", hasConversation && subpanel === "chat" ? "h-24 w-24" : "h-40 w-40")}
             />
           </div>
         )}
         <span className="sr-only">RC-01 is currently in the {companionState} state.</span>
-        <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-[var(--color-control-black)] to-transparent p-2">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-1.5 p-3">
           <button type="button" onClick={handleSpeak} className={cn(iconButton, "w-auto gap-1.5 bg-black/50 px-3 text-xs")}>
             <Volume2 size={13} aria-hidden /> Speak
           </button>
@@ -1018,11 +1039,11 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
               </button>
             </>
           )}
-          <button type="button" onClick={handleStop} aria-label="Stop RC-01" className={cn(iconButton, "bg-black/50")}>
+          <button type="button" onClick={handleStop} aria-label="Stop RC-01" className={cn(iconButton, "ml-auto bg-black/50")}>
             <Square size={13} aria-hidden />
           </button>
         </div>
-      </div>
+      </CompanionStage>
       )}
 
       <div className={cn("flex min-h-0 flex-1 flex-col p-3", subpanel !== "chat" && "overflow-y-auto")}>

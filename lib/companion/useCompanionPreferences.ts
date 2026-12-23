@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { isRc01Theme, type Rc01Theme } from "./themes";
 
 export interface CompanionPreferences {
   muted: boolean;
   captionsOn: boolean;
   lowPowerMode: boolean;
   soundOn: boolean;
+  theme: Rc01Theme;
 }
 
 const STORAGE_KEY = "rc01-preferences";
@@ -16,6 +18,7 @@ const defaults: CompanionPreferences = {
   captionsOn: true,
   lowPowerMode: false,
   soundOn: false,
+  theme: "signal",
 };
 
 function readStoredPreferences(): CompanionPreferences {
@@ -24,7 +27,8 @@ function readStoredPreferences(): CompanionPreferences {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
-    return { ...defaults, ...parsed };
+    const merged = { ...defaults, ...parsed };
+    return isRc01Theme(merged.theme) ? merged : { ...merged, theme: defaults.theme };
   } catch {
     return defaults;
   }
@@ -53,4 +57,15 @@ export function useCompanionPreferences() {
   }, []);
 
   return { preferences, update };
+}
+
+const noSubscription = () => () => undefined;
+
+/** The saved theme for the launcher, which is server-rendered and so can't read storage up front. */
+export function useStoredRc01Theme(): Rc01Theme {
+  return useSyncExternalStore(
+    noSubscription,
+    () => readStoredPreferences().theme,
+    () => defaults.theme,
+  );
 }

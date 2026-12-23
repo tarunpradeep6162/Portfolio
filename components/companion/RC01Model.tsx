@@ -8,6 +8,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { CompanionState } from "@/lib/companion/state";
+import { RC01_THEMES, type Rc01Theme } from "@/lib/companion/themes";
 import { GESTURE_DURATION_MS, robotSignals } from "@/lib/companion/robotSignals";
 import { buildAvatar } from "@/lib/avatar/buildAvatar";
 import { mergeAvatarMeshes } from "@/lib/avatar/mergeAvatar";
@@ -16,11 +17,7 @@ import { HEAD_MODEL_URL, attachHeadModel } from "@/lib/avatar/headModel";
 /** The hologram portrait shown on the visor (public/rc01/). */
 const FACE_TEXTURE_URL = "/rc01/face-holo.webp";
 
-const PALETTE = {
-  lime: "#c9ff39",
-  blue: "#5b9be6",
-  coral: "#ff6847",
-};
+const CORAL = "#ff6847";
 
 const JOINTS = [
   "hips",
@@ -49,6 +46,7 @@ const deg = THREE.MathUtils.degToRad;
 
 interface RC01ModelProps {
   state: CompanionState;
+  theme: Rc01Theme;
   fullEmissiveDetail: boolean;
   /** Project-specific light-strip accent during a project briefing (v5.1). */
   accentColor?: string;
@@ -63,7 +61,11 @@ interface RC01ModelProps {
  * (boot flicker, thinking pulse, coral on error, voice glow, dim in sleep).
  * Framed from the knees up so the face reads inside the companion panel.
  */
-export function RC01Model({ state, fullEmissiveDetail, accentColor }: RC01ModelProps) {
+export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC01ModelProps) {
+  const lights = RC01_THEMES[theme];
+  const keyRef = useRef<THREE.DirectionalLight>(null);
+  const rimRef = useRef<THREE.DirectionalLight>(null);
+  const edgeRef = useRef<THREE.DirectionalLight>(null);
   const rootRef = useRef<THREE.Group>(null);
 
   const gl = useThree((s) => s.gl);
@@ -94,12 +96,22 @@ export function RC01Model({ state, fullEmissiveDetail, accentColor }: RC01ModelP
     const faceMesh = avatar.root.getObjectByName("hologramFace") as THREE.Mesh;
     const face = faceMesh.material as THREE.MeshStandardMaterial;
     face.opacity = 0;
+    const faceMono = { value: 0 };
+    face.onBeforeCompile = (shader) => {
+      shader.uniforms.faceMono = faceMono;
+      const mono = (rgb: string) => `${rgb} = mix(${rgb}, vec3(dot(${rgb}, vec3(0.3, 0.6, 0.1))), faceMono);`;
+      shader.fragmentShader = shader.fragmentShader
+        .replace("void main() {", "uniform float faceMono;\nvoid main() {")
+        // Before the tint is applied, so the grey picture takes the theme's colour.
+        .replace("#include <map_fragment>", `vec3 faceTint = diffuseColor.rgb;\ndiffuseColor.rgb = vec3(1.0);\n#include <map_fragment>\n${mono("diffuseColor.rgb")}\ndiffuseColor.rgb *= faceTint;`)
+        .replace("#include <emissivemap_fragment>", `vec3 glowTint = totalEmissiveRadiance;\ntotalEmissiveRadiance = vec3(1.0);\n#include <emissivemap_fragment>\n${mono("totalEmissiveRadiance")}\ntotalEmissiveRadiance *= glowTint;`);
+    };
     // Shadows are off in the companion panel; skip the per-mesh shadow work.
     avatar.root.traverse((o) => {
       o.castShadow = false;
       o.receiveShadow = false;
     });
-    return { joints, base, face, faceMesh };
+    return { joints, base, face, faceMesh, faceMono };
   }, [avatar]);
   useEffect(() => () => avatar.dispose(), [avatar]);
 
@@ -169,8 +181,8 @@ export function RC01Model({ state, fullEmissiveDetail, accentColor }: RC01ModelP
   const look = useRef(new THREE.Vector2(0, 0));
   const nextGlanceAt = useRef(2);
   const glance = useRef(new THREE.Vector2(0, 0));
-  const glowColor = useRef(new THREE.Color(PALETTE.lime));
-  const targetColor = useRef(new THREE.Color(PALETTE.lime));
+  const glowColor = useRef(new THREE.Color(lights.glow));
+  const targetColor = useRef(new THREE.Color(lights.glow));
 
   useFrame((frameState, delta) => {
     const t = frameState.clock.elapsedTime;
@@ -352,10 +364,10 @@ export function RC01Model({ state, fullEmissiveDetail, accentColor }: RC01ModelP
 
     // ---- Light strips: state colour + intensity ----
     let glowTarget = 1.1 + Math.sin(t * 1.6) * 0.12;
-    let colour = PALETTE.lime;
+    let colour: string = lights.glow;
     if (state === "boot") glowTarget = Math.random() < 0.3 ? 0.1 : THREE.MathUtils.lerp(0, 1.4, Math.min(1, stateElapsed / 0.9));
     else if (state === "thinking") glowTarget = 0.8 + Math.abs(Math.sin(t * 6)) * 1.1;
-    else if (state === "error") colour = PALETTE.coral;
+    else if (state === "error") colour = CORAL;
     else if (state === "success") glowTarget = stateElapsed < 0.4 ? 2.4 : 1.2;
     else if (state === "sleep") glowTarget = 0.15;
     else if (state === "briefing" && accentColor) colour = accentColor;
@@ -365,6 +377,17 @@ export function RC01Model({ state, fullEmissiveDetail, accentColor }: RC01ModelP
     avatar.glow.emissive.copy(glowColor.current);
     avatar.glow.color.copy(glowColor.current).multiplyScalar(0.8);
     avatar.glow.emissiveIntensity = damp(avatar.glow.emissiveIntensity, glowTarget, state === "boot" ? 30 : 8, delta);
+
+    // ---- Stage lights: dim to rest, gather to think, lift with the voice ----
+    const dim = state === "sleep" ? 0.25 : state === "boot" ? 0.5 : 1;
+    const thinking = state === "thinking";
+    if (keyRef.current) keyRef.current.intensity = damp(keyRef.current.intensity, 2 * dim * (thinking ? 0.55 : 1), 3, delta);
+    if (rimRef.current) rimRef.current.intensity = damp(rimRef.current.intensity, 2.8 * dim * (thinking ? 1.5 : 1), 3, delta);
+    if (edgeRef.current) {
+      edgeRef.current.intensity = damp(edgeRef.current.intensity, (1.4 + voice * 1.6) * dim, 5, delta);
+      if (state === "error") edgeRef.current.color.set(CORAL);
+      else edgeRef.current.color.set(lights.edge);
+    }
 
     // ---- Visor hologram: boot flicker, voice glow, error glitch, standby ----
     if (rig.face.map) {
@@ -376,6 +399,9 @@ export function RC01Model({ state, fullEmissiveDetail, accentColor }: RC01ModelP
       if (glitch) target = Math.random() < 0.5 ? 0.25 : 1;
       rig.face.opacity = damp(rig.face.opacity, Math.min(1, target), state === "boot" || glitch ? 30 : 10, delta);
       rig.face.emissiveIntensity = 1 + voice * 0.5;
+      rig.faceMono.value = lights.faceMono;
+      rig.face.color.set(lights.faceTint);
+      rig.face.emissive.set(lights.faceTint);
     }
   });
 
@@ -385,12 +411,12 @@ export function RC01Model({ state, fullEmissiveDetail, accentColor }: RC01ModelP
         <primitive object={avatar.root} />
       </group>
 
-      {/* Key, fill, and blue + lime rims so black chrome separates from the dark panel */}
+      {/* Key, fill, and two coloured rims so black chrome separates from the dark panel */}
       <ambientLight intensity={0.3} />
-      <directionalLight position={[2, 3, 3]} intensity={2} />
+      <directionalLight ref={keyRef} position={[2, 3, 3]} intensity={0.4} color={lights.key} />
       <directionalLight position={[-2.5, 1, 1.5]} intensity={0.6} />
-      <directionalLight position={[-1, 1.5, -3]} intensity={2.4} color={PALETTE.blue} />
-      <directionalLight position={[3, 0.5, -1]} intensity={1.2} color={PALETTE.lime} />
+      <directionalLight ref={rimRef} position={[-1, 1.5, -3]} intensity={0.4} color={lights.rim} />
+      <directionalLight ref={edgeRef} position={[3, 0.5, -1]} intensity={0.2} />
     </group>
   );
 }

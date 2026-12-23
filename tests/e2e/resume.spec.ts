@@ -18,6 +18,18 @@ test.describe("Résumé PDF", () => {
       await page.goto(path);
       const link = page.getByRole("link", { name }).first();
       await expect(link).toHaveAttribute("href", PDF);
+      // Scrolling moves the hero copy (parallax). Playwright would jump there and
+      // click in the same frame; wait, as a person does, until it has settled.
+      await link.scrollIntoViewIfNeeded();
+      let previous = NaN;
+      await expect
+        .poll(async () => {
+          const y = (await link.boundingBox())!.y;
+          const still = y === previous;
+          previous = y;
+          return still;
+        }, { intervals: [150] })
+        .toBe(true);
       const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
       expect(download.suggestedFilename()).toBe("Tarun-Pradeep-B-Resume.pdf");
     });

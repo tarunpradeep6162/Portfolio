@@ -309,7 +309,7 @@ export function CompanionChat({
       >
         {messages.length === 0 && (
           <div className="py-2">
-            <p className="font-display text-2xl leading-tight text-[var(--color-cloud-linen)]">What would you like to know?</p>
+            <p className="font-display text-[1.6rem] leading-tight text-[var(--color-cloud-linen)]">What would you like to know?</p>
             <p className="mt-2 text-[var(--color-telemetry-steel)]">
               {mode === "local"
                 ? "I'm RC-01. Ask me about Tarun's projects, skills, experience or how to contact him. I'll link the page each answer comes from."
@@ -320,7 +320,7 @@ export function CompanionChat({
         {messages.map((message) =>
           message.role === "user" ? (
             <div key={message.id} data-question className="flex justify-end">
-              <p className="max-w-[85%] whitespace-pre-wrap rounded-lg rounded-tr-sm bg-[var(--color-packet-blue)]/20 px-3 py-2 text-[var(--color-cloud-linen)]">
+              <p className="max-w-[85%] whitespace-pre-wrap rounded-lg rounded-tr-sm bg-[var(--rc01-bubble)] px-3 py-2 text-[var(--color-cloud-linen)]">
                 <span className="sr-only">You: </span>
                 {message.text.length > MAX_SHOWN_QUESTION
                   ? `${message.text.replace(/\s+/g, " ").slice(0, SHORTENED_TO).trimEnd()}…`
@@ -334,7 +334,7 @@ export function CompanionChat({
                   "min-w-0 break-words border-l pl-3",
                   message.status === "error"
                     ? "border-[var(--color-signal-coral)] text-[var(--color-signal-coral)]"
-                    : "border-white/20 text-[var(--color-cloud-linen)]",
+                    : "border-[var(--color-signal-lime)]/40 text-[var(--color-cloud-linen)]",
                 )}
               >
                 {message.actionNotes.map((note, index) => (

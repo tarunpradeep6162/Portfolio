@@ -4,6 +4,7 @@ import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { RC01Model } from "./RC01Model";
 import type { CompanionState, QualitySettings } from "@/lib/companion/state";
+import type { Rc01Theme } from "@/lib/companion/themes";
 
 class CanvasErrorBoundary extends Component<
   { onError: () => void; children: ReactNode },
@@ -28,6 +29,7 @@ class CanvasErrorBoundary extends Component<
 interface CompanionCanvasProps {
   state: CompanionState;
   quality: QualitySettings;
+  theme: Rc01Theme;
   /** Project-specific visor accent during a project briefing (v5.1), null otherwise. */
   accentColor?: string | null;
   onError: () => void;
@@ -76,7 +78,7 @@ function FrameRateGuard({ onSlow }: { onSlow: () => void }) {
  * to the parent, which swaps in the static CompanionPortrait - never a
  * blank canvas.
  */
-export function CompanionCanvas({ state, quality, accentColor, onError, onSlow }: CompanionCanvasProps) {
+export function CompanionCanvas({ state, quality, theme, accentColor, onError, onSlow }: CompanionCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   // react-three-fiber calls forceContextLoss() when the Canvas unmounts, which
   // fires "webglcontextlost". That is a deliberate teardown, not a crash, so
@@ -135,6 +137,7 @@ export function CompanionCanvas({ state, quality, accentColor, onError, onSlow }
         >
           <RC01Model
             state={state}
+            theme={theme}
             fullEmissiveDetail={quality.fullEmissiveDetail}
             accentColor={accentColor ?? undefined}
           />

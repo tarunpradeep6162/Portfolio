@@ -6,6 +6,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/motion/useReducedMotion";
 import { useExperienceState, useExperienceDispatch } from "@/lib/v6/ExperienceProvider";
 import { CompanionPortrait } from "./CompanionPortrait";
+import { useStoredRc01Theme } from "@/lib/companion/useCompanionPreferences";
+import { CompanionStage } from "./CompanionStage";
 import { recordPath, recordSession } from "@/lib/companion/visitorMemory";
 
 const CompanionExperience = dynamic(
@@ -34,9 +36,12 @@ function isCompanionAllowedRoute(pathname: string | null): boolean {
 }
 
 function CompanionLoadingSkeleton() {
+  const theme = useStoredRc01Theme();
   return (
     <div
       role="status"
+      data-rc01-theme={theme}
+      data-rc01-mood="boot"
       aria-label="RC-01 is starting up"
       className="fixed inset-x-3 bottom-3 z-50 rounded-2xl border border-white/10 bg-[var(--color-control-black)]/97 p-4 shadow-[0_30px_80px_rgba(0,0,0,0.55)] print:hidden sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[23rem]"
     >
@@ -49,19 +54,12 @@ function CompanionLoadingSkeleton() {
       {/* A dimmed static portrait plus a scan line, never an empty box - the
           3D bundle is still loading, but the boot sequence is already
           visible rather than a blank rectangle. */}
-      <div className="relative mt-3 h-40 w-full overflow-hidden rounded-xl border border-white/10 sm:h-44">
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 38%, #0a2547 0%, #0f1012 62%, #0b0b0c 100%)",
-          }}
-        />
+      <CompanionStage className="relative mt-3 h-40 w-full overflow-hidden rounded-lg sm:h-44">
         <div className="relative flex h-full items-center justify-center opacity-60">
           <CompanionPortrait variant="sleep" className="h-28 w-28" />
         </div>
         <div className="absolute inset-x-0 top-0 h-px rc01-scan bg-[var(--color-signal-lime)]/70 motion-reduce:hidden" />
-      </div>
+      </CompanionStage>
     </div>
   );
 }
@@ -96,6 +94,7 @@ export function CompanionRoot() {
   const wasActive = useRef(false);
   const allowed = isCompanionAllowedRoute(pathname);
   const active = experienceState.activeScene === "rc01";
+  const theme = useStoredRc01Theme();
 
   const armPrefetch = () => {
     if (prefetchArmed || reducedMotion) return;
@@ -155,24 +154,23 @@ export function CompanionRoot() {
       onPointerEnter={armPrefetch}
       onFocus={armPrefetch}
       onTouchStart={armPrefetch}
-      className="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-[var(--color-control-black)]/95 text-[var(--color-cloud-linen)] shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-colors print:hidden hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] sm:h-11 sm:w-auto sm:px-4"
+      data-rc01-theme={theme}
+      className="rc01-launcher group fixed bottom-4 right-4 z-40 flex h-14 w-14 items-center justify-center gap-3 rounded-full text-[var(--color-cloud-linen)] backdrop-blur-xl print:hidden sm:w-auto sm:justify-start sm:py-1.5 sm:pl-1.5 sm:pr-5"
     >
-      <span className="absolute right-0.5 top-0.5 flex h-2 w-2 shrink-0 sm:relative sm:right-auto sm:top-auto" aria-hidden>
-        <span
-          className={
-            prefetchArmed
-              ? "absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-signal-lime)] opacity-40 motion-reduce:animate-none"
-              : ""
-          }
+      <span className="relative flex h-11 w-11 shrink-0" aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element -- fixed 8 KB portrait */}
+        <img
+          src="/rc01/portrait.webp"
+          alt=""
+          width={44}
+          height={44}
+          loading="lazy"
+          className="rc01-portrait h-11 w-11 rounded-full object-cover"
         />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--color-signal-lime)]" />
+        <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--color-control-black)] bg-[var(--color-signal-lime)]" />
       </span>
-      {/* eslint-disable-next-line @next/next/no-img-element -- fixed 8 KB portrait */}
-      <img src="/rc01/portrait.webp" alt="" width={36} height={36} loading="lazy" className="h-9 w-9 rounded-full object-cover sm:h-7 sm:w-7" />
       {/* Icon only on phones, where the full label covered page content. */}
-      <span className="sr-only font-mono text-[11px] font-bold uppercase tracking-[0.14em] sm:not-sr-only">
-        Ask RC-01
-      </span>
+      <span className="sr-only font-display text-lg leading-none sm:not-sr-only">Ask RC-01</span>
     </button>
   );
 }

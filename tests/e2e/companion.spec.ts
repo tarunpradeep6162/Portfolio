@@ -685,4 +685,20 @@ test.describe("RC-01 Reliability Companion", () => {
     await page.getByRole("button", { name: /minimise rc-01/i }).click();
     await expect(page.locator("body")).toHaveCSS("padding-right", "0px");
   });
+
+  test("a theme recolours the panel and the launcher, and is remembered", async ({ page }) => {
+    await page.goto("/");
+    await activate(page);
+    const panel = page.getByRole("region", { name: /RC-01 Reliability Companion panel/i });
+    const accent = () => panel.evaluate((el) => getComputedStyle(el).getPropertyValue("--color-signal-lime").trim());
+    const before = await accent();
+    await page.getByRole("button", { name: /rc-01 settings/i }).click();
+    await page.getByRole("button", { name: "Midnight" }).click();
+    await expect(panel).toHaveAttribute("data-rc01-theme", "midnight");
+    expect(await accent()).not.toBe(before);
+    await page.getByRole("button", { name: "Deactivate RC-01" }).click();
+    await expect(page.getByRole("button", { name: /ask rc-01$/i })).toHaveAttribute("data-rc01-theme", "midnight");
+    await page.reload();
+    await expect(page.getByRole("button", { name: /ask rc-01$/i })).toHaveAttribute("data-rc01-theme", "midnight");
+  });
 });

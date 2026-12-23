@@ -24,7 +24,7 @@ export function CompanionPortrait({
     <div
       role="img"
       aria-label={label}
-      className={`relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f1012] ${className ?? ""}`}
+      className={`relative overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0c] ${className ?? ""}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- fixed 8 KB portrait */}
       <img
@@ -33,7 +33,7 @@ export function CompanionPortrait({
         width={320}
         height={320}
         draggable={false}
-        className="h-full w-full object-cover"
+        className="rc01-portrait h-full w-full object-cover"
         style={variant === "sleep" ? { filter: "grayscale(0.7) brightness(0.45)" } : undefined}
       />
       {variant === "error" && <span className="absolute inset-0 bg-[#ff6847]/30 mix-blend-color" aria-hidden />}

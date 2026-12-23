@@ -243,6 +243,155 @@ body::before {
   }
 }
 
+/* ------------------------------------------------------------------------
+   RC-01 themes and ambiance. A theme re-points the site's accent inside
+   RC-01 only, so every control in the panel follows it; the mood
+   (what RC-01 is doing) moves the light. Accents match lib/companion/themes.ts.
+   ------------------------------------------------------------------------ */
+[data-rc01-theme] {
+  --focus-ring: var(--color-signal-lime);
+  --rc01-ground: #0b0b0c;
+  --rc01-room: #0d2c55;
+  --rc01-light: #5b9be6;
+  --rc01-pool: #c9ff39;
+  --rc01-bubble: rgb(91 155 230 / 0.18);
+  --rc01-portrait-filter: none;
+}
+[data-rc01-theme="midnight"] {
+  --color-signal-lime: #7db4f5;
+  --rc01-ground: #090c12;
+  --rc01-room: #0f3a72;
+  --rc01-light: #7db4f5;
+  --rc01-pool: #5b9be6;
+  --rc01-bubble: rgb(125 180 245 / 0.16);
+  --rc01-portrait-filter: grayscale(1) sepia(1) hue-rotate(178deg) saturate(1.7) brightness(1.05);
+}
+[data-rc01-theme="ivory"] {
+  --color-signal-lime: #eeefe8;
+  --color-packet-blue: #b9cde6;
+  --rc01-ground: #0d0d0d;
+  --rc01-room: #34332f;
+  --rc01-light: #fff4dc;
+  --rc01-pool: #eeefe8;
+  --rc01-bubble: rgb(238 239 232 / 0.12);
+  --rc01-portrait-filter: saturate(0.12) brightness(1.08);
+}
+
+.rc01-portrait {
+  filter: var(--rc01-portrait-filter);
+}
+.rc01-halo {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-signal-lime) 45%, transparent),
+    0 0 22px -4px color-mix(in srgb, var(--rc01-light) 60%, transparent);
+}
+
+.rc01-panel {
+  background:
+    radial-gradient(120% 15rem at 50% 0, color-mix(in srgb, var(--rc01-room) 62%, transparent), transparent),
+    var(--rc01-ground);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.6);
+}
+/* A hairline of light along the top edge. */
+.rc01-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-signal-lime), transparent);
+  opacity: 0.55;
+}
+
+.rc01-launcher {
+  background: color-mix(in srgb, var(--rc01-ground) 94%, transparent);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.14),
+    0 18px 45px rgb(0 0 0 / 0.5);
+  transition: box-shadow 0.4s var(--ease-spine);
+}
+.rc01-launcher:hover {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-signal-lime) 70%, transparent),
+    0 18px 50px color-mix(in srgb, var(--rc01-room) 75%, transparent);
+}
+
+.rc01-stage {
+  --rc01-key: var(--rc01-light);
+  --rc01-level: 0.75;
+  --rc01-wash: 40%;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--rc01-room) var(--rc01-wash), transparent) 55%, var(--rc01-ground) 100%);
+}
+.rc01-stage-haze,
+.rc01-stage-beam,
+.rc01-stage-floor {
+  position: absolute;
+  pointer-events: none;
+  opacity: var(--rc01-level);
+  transition: opacity 0.9s ease;
+}
+/* Lights sit behind RC-01, whether it is the canvas or the portrait. */
+.rc01-stage > :not([class^="rc01-stage-"], .absolute, .sr-only) {
+  position: relative;
+}
+.rc01-stage-haze {
+  inset: -30% -40%;
+  background:
+    radial-gradient(35% 40% at 38% 52%, color-mix(in srgb, var(--rc01-key) 30%, transparent), transparent),
+    radial-gradient(30% 34% at 66% 44%, color-mix(in srgb, var(--rc01-room) 90%, transparent), transparent);
+  animation: rc01-haze 24s ease-in-out infinite alternate;
+}
+.rc01-stage-beam {
+  inset: -12% 4% 0;
+  filter: blur(18px);
+}
+/* The shape is a child, so the blur softens its cut edges too. */
+.rc01-stage-beam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(40% 0, 60% 0, 92% 100%, 8% 100%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--rc01-key) 42%, transparent), transparent 92%);
+}
+/* RC-01 stands in the dark at the foot of the stage; no hard bottom edge. */
+.rc01-stage::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 42%;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--rc01-ground) 4%, transparent);
+}
+.rc01-stage-floor {
+  inset: auto 6% -9%;
+  height: 34%;
+  background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--rc01-pool) 34%, transparent), transparent);
+}
+
+[data-rc01-mood="boot"] .rc01-stage { --rc01-level: 0.35; --rc01-wash: 20%; }
+[data-rc01-mood="sleep"] .rc01-stage { --rc01-level: 0.18; --rc01-wash: 8%; }
+[data-rc01-mood="listening"] .rc01-stage,
+[data-rc01-mood="briefing"] .rc01-stage,
+[data-rc01-mood="success"] .rc01-stage { --rc01-level: 1; --rc01-key: var(--rc01-pool); }
+[data-rc01-mood="error"] .rc01-stage { --rc01-key: var(--color-signal-coral); --rc01-pool: var(--color-signal-coral); }
+[data-rc01-mood="thinking"] .rc01-stage-beam { animation: rc01-breathe 1.8s ease-in-out infinite alternate; }
+[data-rc01-mood="briefing"] .rc01-stage-floor { animation: rc01-breathe 0.9s ease-in-out infinite alternate; }
+[data-rc01-mood="thinking"] .rc01-status,
+[data-rc01-mood="listening"] .rc01-status { animation: rc01-breathe 0.8s ease-in-out infinite alternate; }
+
+@keyframes rc01-haze {
+  to {
+    transform: translate3d(7%, -4%, 0) scale(1.12);
+  }
+}
+@keyframes rc01-breathe {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* RC-01 desktop dock: reserves real page width instead of floating over
    content (jury-refinement v5.1 - "opening it may intentionally resize or
    recompose the hero" rather than overlay it). Below 1024px this is a

@@ -14,6 +14,7 @@ describe("useCompanionPreferences", () => {
       captionsOn: true,
       lowPowerMode: false,
       soundOn: false,
+      theme: "signal",
     });
   });
 
@@ -39,6 +40,7 @@ describe("useCompanionPreferences", () => {
       captionsOn: false,
       lowPowerMode: false,
       soundOn: true,
+      theme: "signal",
     });
   });
 
@@ -46,5 +48,12 @@ describe("useCompanionPreferences", () => {
     window.localStorage.setItem("rc01-preferences", "{not json");
     const { result } = renderHook(() => useCompanionPreferences());
     expect(result.current.preferences.muted).toBe(false);
+  });
+
+  it("keeps a saved theme and replaces an unknown one", () => {
+    window.localStorage.setItem("rc01-preferences", JSON.stringify({ theme: "ivory" }));
+    expect(renderHook(() => useCompanionPreferences()).result.current.preferences.theme).toBe("ivory");
+    window.localStorage.setItem("rc01-preferences", JSON.stringify({ theme: "neon" }));
+    expect(renderHook(() => useCompanionPreferences()).result.current.preferences.theme).toBe("signal");
   });
 });

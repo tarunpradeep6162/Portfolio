@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { describeAction, type Rc01Action } from "./actions";
 import { createEventParser, LIMITS, type ChatTurn, type VisitorContext } from "./protocol";
-import { speakablePart, takeSentences, toSpeech } from "./text";
+import { isSpeakable, speakablePart, takeSentences, toSpeech } from "./text";
 
 export interface ChatMessage {
   id: string;
@@ -11,6 +11,10 @@ export interface ChatMessage {
   text: string;
   /** Visitor-facing notes for actions RC-01 took during this answer. */
   actionNotes: string[];
+  /** What RC-01 is looking up before it answers. */
+  step?: string;
+  /** Questions RC-01 suggests asking next. */
+  followups?: string[];
   status: "streaming" | "done" | "error" | "local";
 }
 
@@ -23,7 +27,8 @@ export type BrainMode = "claude" | "free" | "local";
 export interface ChatCallbacks {
   onStart?: () => void;
   onSentence?: (sentence: string) => void;
-  onAction?: (action: Rc01Action) => void;
+  /** Resolves false when the browser refused the action, so its note is withdrawn. */
+  onAction?: (action: Rc01Action) => void | Promise<boolean>;
   onComplete?: (outcome: "complete" | "error" | "stopped") => void;
 }
 
@@ -46,7 +51,8 @@ function readStored(): ChatMessage[] {
         typeof m.text === "string" &&
         (m.role === "user" || m.role === "assistant") &&
         ["done", "error", "local"].includes(m.status) &&
-        Array.isArray(m.actionNotes),
+        Array.isArray(m.actionNotes) &&
+        (m.followups === undefined || Array.isArray(m.followups)),
     );
   } catch {
     return [];
@@ -129,7 +135,7 @@ export function useRc01Chat(callbacks: ChatCallbacks) {
         if (message.status !== "done") continue;
         // Keep strict user/assistant alternation even if a turn failed.
         const expected = history.length % 2 === 0 ? "user" : "assistant";
-        if (message.role === expected) history.push({ role: message.role, content: message.text });
+        if (message.role === expected) history.push({ role: message.role, content: message.text.slice(0, LIMITS.maxHistoryChars) });
       }
       if (history.length % 2 === 1) history.pop();
       history.push({ role: "user", content: text });
@@ -152,7 +158,7 @@ export function useRc01Chat(callbacks: ChatCallbacks) {
       const speak = (sentence: string) => {
         if (spokenSentences >= MAX_SPOKEN_SENTENCES) return;
         const text = toSpeech(sentence);
-        if (!text) return;
+        if (!text || !isSpeakable(text)) return;
         spokenSentences++;
         callbacksRef.current.onSentence?.(text);
       };
@@ -197,7 +203,15 @@ export function useRc01Chat(callbacks: ChatCallbacks) {
             } else if (event.type === "action") {
               const note = describeAction(event.action);
               if (note) patchMessage(reply.id, (m) => ({ ...m, actionNotes: [...m.actionNotes, note] }));
-              callbacksRef.current.onAction?.(event.action);
+              void Promise.resolve(callbacksRef.current.onAction?.(event.action)).then((ok) => {
+                if (ok === false) {
+                  patchMessage(reply.id, (m) => ({ ...m, actionNotes: m.actionNotes.filter((n) => n !== note) }));
+                }
+              });
+            } else if (event.type === "status") {
+              patchMessage(reply.id, (m) => ({ ...m, step: event.text }));
+            } else if (event.type === "followups") {
+              patchMessage(reply.id, (m) => ({ ...m, followups: event.items }));
             } else if (event.type === "error") {
               failed = true;
               patchMessage(reply.id, (m) => ({ ...m, text: m.text || event.message, status: "error" }));

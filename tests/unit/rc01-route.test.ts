@@ -220,6 +220,35 @@ describe("/api/rc01", () => {
     expect(events[0].text).toMatch(/not something I can help with/);
   });
 
+  it("free tier: hides the action line, relays only valid actions, and offers follow-ups", async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    process.env.GEMINI_API_KEY = "test-key";
+    const answer =
+      'Opening it now.\n\n@@RC01 {"actions":[{"type":"navigate","path":"/about"},{"type":"navigate","path":"https://evil.example"}],"followups":["What next?"]}';
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(String(init.body));
+      const frames = (answer.match(/[\s\S]{1,5}/g) ?? []).map(
+        (content) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`,
+      );
+      return new Response(`${frames.join("")}data: [DONE]\n\n`);
+    });
+    try {
+      const { POST } = await loadRoute();
+      const events = await readEvents(await POST(post(question) as never));
+      expect(events.filter((e) => e.type === "text").map((e) => e.text).join("")).toBe("Opening it now.");
+      expect(events.filter((e) => e.type !== "text")).toEqual([
+        { type: "action", action: { type: "navigate", path: "/about" } },
+        { type: "followups", items: ["What next?"] },
+        { type: "done", reason: "complete" },
+      ]);
+      expect(sent[0]).toContain("Today's date");
+    } finally {
+      vi.unstubAllGlobals();
+      delete process.env.GEMINI_API_KEY;
+    }
+  });
+
   it("rejects cross-origin requests and invalid bodies before calling the model", async () => {
     const { POST } = await loadRoute();
     expect((await POST(post(question, { origin: "https://evil.example" }) as never)).status).toBe(403);

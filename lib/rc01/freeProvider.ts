@@ -51,6 +51,12 @@ export function freeProviderConfig(env: NodeJS.ProcessEnv = process.env): FreePr
   return null;
 }
 
+/** Strongest models first, for questions where care beats speed; the quick ones still back them up. */
+export function forLongQuestion(config: FreeProviderConfig): FreeProviderConfig {
+  const isQuick = (model: string) => /lite|instant/.test(model);
+  return { ...config, models: [...config.models.filter((m) => !isQuick(m)), ...config.models.filter(isQuick)] };
+}
+
 export class FreeProviderError extends Error {
   constructor(
     message: string,

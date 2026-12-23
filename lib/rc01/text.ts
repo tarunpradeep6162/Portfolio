@@ -15,6 +15,13 @@ export type RichBlock =
 
 const LINK = /\[([^\]\n]{1,160})\]\(([^)\s]{1,300})\)/g;
 
+/** The robot's voice is English; text in another script is left on screen unread. */
+export function isSpeakable(text: string): boolean {
+  const letters = text.match(/\p{L}/gu)?.length ?? 0;
+  const latin = text.match(/\p{Script=Latin}/gu)?.length ?? 0;
+  return latin * 2 >= letters;
+}
+
 /** Only plain https URLs may render as outbound links. */
 function safeExternal(href: string): string | null {
   try {

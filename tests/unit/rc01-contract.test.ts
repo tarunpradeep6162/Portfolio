@@ -99,6 +99,19 @@ describe("validateRequest", () => {
     if (result.ok) expect(result.value.messages.length).toBeLessThanOrEqual(LIMITS.maxTurns);
   });
 
+  it("accepts a follow-up after a long answer, shortening the answer rather than refusing", () => {
+    const result = validateRequest({
+      messages: [
+        { role: "user", content: "Explain Kubernetes" },
+        { role: "assistant", content: "word ".repeat(2000) },
+        { role: "user", content: "Tell me more" },
+      ],
+      context,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.messages[1].content.length).toBeLessThanOrEqual(LIMITS.maxHistoryChars);
+  });
+
   it("sanitises untrusted context fields", () => {
     const result = validateRequest({
       messages: [{ role: "user", content: "hi" }],

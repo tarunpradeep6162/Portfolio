@@ -9,6 +9,11 @@ import type { BrainMode, ChatActivity, ChatAvailability, ChatMessage } from "@/l
 import type { VoiceInputState } from "@/lib/companion/useVoiceInput";
 import { LIMITS } from "@/lib/rc01/protocol";
 
+/** A pasted job description shouldn't push its own answer off the screen. */
+const MAX_SHOWN_QUESTION = 400;
+const SHORTENED_TO = 110;
+const JOB_PROMPT = "How well does Tarun fit this role?\n\n";
+
 interface CompanionChatProps {
   availability: ChatAvailability;
   mode: BrainMode;
@@ -152,7 +157,7 @@ function Markdown({ text }: { text: string }) {
   );
 }
 
-function TypingDots() {
+function TypingDots({ step }: { step?: string }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setSlow(true), 4000);
@@ -167,7 +172,9 @@ function TypingDots() {
           style={{ animationDelay: `${i * 140}ms` }}
         />
       ))}
-      {slow && <span className="ml-2 text-xs text-[var(--color-telemetry-steel)]">Still working on it…</span>}
+      {(step || slow) && (
+        <span className="ml-2 text-xs text-[var(--color-telemetry-steel)]">{slow ? "Still working on it…" : `${step}…`}</span>
+      )}
     </span>
   );
 }
@@ -197,6 +204,7 @@ export function CompanionChat({
   onForget,
 }: CompanionChatProps) {
   const [value, setValue] = useState("");
+  const [pasting, setPasting] = useState(false);
   const inputId = useId();
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -241,12 +249,25 @@ export function CompanionChat({
     .reverse()
     .find((m) => m.role === "assistant" && (m.status === "done" || m.status === "error" || m.status === "local"));
 
+  const nextQuestions = lastMessage?.followups?.length ? lastMessage.followups : suggestions;
+
+  function startJobMatch() {
+    setValue(JOB_PROMPT);
+    setPasting(true);
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    // After React has written the new value.
+    requestAnimationFrame(() => input.setSelectionRange(JOB_PROMPT.length, JOB_PROMPT.length));
+  }
+
   function submit(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
     followRef.current = true;
     onSubmit(trimmed);
     setValue("");
+    setPasting(false);
   }
 
   if (availability === "offline") {
@@ -292,7 +313,7 @@ export function CompanionChat({
             <p className="mt-2 text-[var(--color-telemetry-steel)]">
               {mode === "local"
                 ? "I'm RC-01. Ask me about Tarun's projects, skills, experience or how to contact him. I'll link the page each answer comes from."
-                : "I'm RC-01. Ask me about Tarun's work, or anything on cloud and DevOps. I'll link the page when an answer comes from his portfolio."}
+                : "I'm RC-01. Ask about Tarun, cloud or DevOps, or give me a job description to compare with his work."}
             </p>
           </div>
         )}
@@ -301,7 +322,9 @@ export function CompanionChat({
             <div key={message.id} data-question className="flex justify-end">
               <p className="max-w-[85%] whitespace-pre-wrap rounded-lg rounded-tr-sm bg-[var(--color-packet-blue)]/20 px-3 py-2 text-[var(--color-cloud-linen)]">
                 <span className="sr-only">You: </span>
-                {message.text}
+                {message.text.length > MAX_SHOWN_QUESTION
+                  ? `${message.text.replace(/\s+/g, " ").slice(0, SHORTENED_TO).trimEnd()}…`
+                  : message.text}
               </p>
             </div>
           ) : (
@@ -329,7 +352,7 @@ export function CompanionChat({
                     <Markdown text={message.text} />
                   )
                 ) : (
-                  message.status === "streaming" && <TypingDots />
+                  message.status === "streaming" && <TypingDots step={message.step} />
                 )}
               </div>
             </div>
@@ -347,7 +370,7 @@ export function CompanionChat({
         </button>
       )}
 
-      {!busy && suggestions.length > 0 && (
+      {!busy && !pasting && nextQuestions.length > 0 && (
         <div
           role="group"
           className={cn(
@@ -357,7 +380,16 @@ export function CompanionChat({
           )}
           aria-label="Suggested questions"
         >
-          {suggestions.map((suggestion) => (
+          {mode !== "local" && availability === "online" && !lastMessage?.followups?.length && (
+            <button
+              type="button"
+              onClick={startJobMatch}
+              className="min-h-9 shrink-0 rounded-full border border-[var(--color-signal-lime)]/50 px-3 text-left text-[13px] leading-5 text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] focus-visible:-outline-offset-2"
+            >
+              Match a job description
+            </button>
+          )}
+          {nextQuestions.map((suggestion) => (
             <button
               key={suggestion}
               type="button"
@@ -368,6 +400,12 @@ export function CompanionChat({
             </button>
           ))}
         </div>
+      )}
+
+      {pasting && value.length <= JOB_PROMPT.length && (
+        <p className="mt-3 shrink-0 text-[13px] text-[var(--color-signal-lime)]" aria-live="polite">
+          Paste the job description below the question, then send.
+        </p>
       )}
 
       {voice.state === "listening" && (
@@ -392,7 +430,10 @@ export function CompanionChat({
           ref={inputRef}
           rows={1}
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => {
+            setValue(event.target.value);
+            if (!event.target.value) setPasting(false);
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();

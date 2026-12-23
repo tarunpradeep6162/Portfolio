@@ -32,7 +32,7 @@ access; they are listed in section 9.
 | Next.js | 16.3.0, 1 critical + 2 high production advisories | 16.4.0. `npm audit --omit=dev`: **0 vulnerabilities** |
 | CSP | none | Built from real dependencies, no `unsafe-eval`, `frame-ancestors 'none'`; Report-Only until `CSP_ENFORCE=true` |
 | Other headers | nosniff, Referrer-Policy, XFO, HSTS, Permissions-Policy | + COOP, Reporting-Endpoints, `no-store`/`noindex` on APIs, wider Permissions-Policy |
-| `/api/rc01` | Any script without an Origin header got answers (HTTP 200) | Same-origin browser requests only, 64 KB body cap, edge-set IP for limits, abuse events |
+| `/api/rc01` | Any script without an Origin header got answers (HTTP 200) | Same-origin browser requests only, 160 KB body cap (question itself limited to 6,000 characters), edge-set IP for limits, abuse events |
 | `/api/analytics` | Cross-origin POST stored arbitrary JSON in memory | Same-origin only, 2 KB cap, strict schema, nothing stored |
 | AI crawlers | robots.txt allowed everything | 21 AI-training crawler tokens disallowed, search and link previews allowed, `/api/` disallowed |
 | Monitoring and alerts | none | Structured security events, correlation and escalation, email alerts (Resend) with retry, dedup, rate cap and idempotency |

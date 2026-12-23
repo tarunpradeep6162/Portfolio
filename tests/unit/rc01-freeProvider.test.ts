@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { freeProviderConfig, streamFreeChat, FreeProviderError } from "@/lib/rc01/freeProvider";
+import { TRAILER_MARK } from "@/lib/rc01/trailer";
+import { forLongQuestion, freeProviderConfig, streamFreeChat, FreeProviderError } from "@/lib/rc01/freeProvider";
 import { FREE_SYSTEM_PROMPT, SYSTEM_PROMPT } from "@/lib/rc01/prompt";
 
 function sseResponse(frames: string[], status = 200) {
@@ -48,6 +49,16 @@ describe("free provider", () => {
     ]);
   });
 
+  it("puts the strongest models first for long questions, keeping the quick ones as backup", () => {
+    const config = freeProviderConfig({ GEMINI_API_KEY: "g" } as unknown as NodeJS.ProcessEnv)!;
+    expect(forLongQuestion(config).models).toEqual([
+      "gemini-3.8-flash",
+      "gemini-flash-latest",
+      "gemini-3.5-flash-lite",
+      "gemini-flash-lite-latest",
+    ]);
+  });
+
   it("raises a typed error on HTTP failure", async () => {
     const fetchImpl = (async () => new Response("quota", { status: 429 })) as unknown as typeof fetch;
     const config = freeProviderConfig({ GEMINI_API_KEY: "k" } as unknown as NodeJS.ProcessEnv)!;
@@ -57,11 +68,12 @@ describe("free provider", () => {
     await expect(run()).rejects.toBeInstanceOf(FreeProviderError);
   });
 
-  it("uses the same persona and knowledge, without the page-action tool guidance", () => {
-    expect(FREE_SYSTEM_PROMPT).not.toContain("# Acting on the page");
+  it("uses the same persona and knowledge, with actions written as a final line", () => {
+    expect(FREE_SYSTEM_PROMPT).toContain(TRAILER_MARK);
+    expect(FREE_SYSTEM_PROMPT).not.toContain("call set_audience");
+    expect(SYSTEM_PROMPT).not.toContain(TRAILER_MARK);
     expect(FREE_SYSTEM_PROMPT).toContain("# Boundaries");
     expect(FREE_SYSTEM_PROMPT).toContain("# Knowledge base");
-    expect(FREE_SYSTEM_PROMPT.length).toBeLessThan(SYSTEM_PROMPT.length);
   });
 
   it("fails over to the next model when one is overloaded, before any text", async () => {

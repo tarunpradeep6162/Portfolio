@@ -1,12 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest } from "next/server";
 import { parseAction } from "@/lib/rc01/actions";
-import { contextPreamble, FREE_SYSTEM_PROMPT, SYSTEM_PROMPT } from "@/lib/rc01/prompt";
+import { gatherLiveContext, type LiveContext } from "@/lib/rc01/liveContext";
+import { contextPreamble, FREE_SYSTEM_PROMPT, SYSTEM_PROMPT, TRAILER_REMINDER } from "@/lib/rc01/prompt";
 import { encodeEvent, validateRequest, type Rc01StreamEvent } from "@/lib/rc01/protocol";
 import { createRateLimiter } from "@/lib/rc01/rateLimit";
 import { RC01_TOOLS } from "@/lib/rc01/tools";
 import { answerLocally } from "@/lib/rc01/localBrain";
-import { freeProviderConfig, streamFreeChat } from "@/lib/rc01/freeProvider";
+import { createTrailerFilter } from "@/lib/rc01/trailer";
+import { freeProviderConfig, forLongQuestion, streamFreeChat } from "@/lib/rc01/freeProvider";
 import type { ChatTurn, VisitorContext } from "@/lib/rc01/protocol";
 import { inBackground } from "@/lib/security/background";
 import { recordSecurityEvent } from "@/lib/security/events";
@@ -52,7 +54,7 @@ function getClient(): Anthropic {
  * Which brain answers, picked from the environment on every request:
  * - "claude": ANTHROPIC_API_KEY set - full assistant with page actions.
  * - "free":   GEMINI_API_KEY or GROQ_API_KEY set - free-tier general
- *             assistant (text only, no page actions).
+ *             assistant; page actions arrive as a final line of text.
  * - "local":  no key - the built-in engine answers portfolio questions at
  *             zero cost. Always available, and the fallback for the others.
  */
@@ -65,8 +67,10 @@ function brainMode(): BrainMode {
   return "local";
 }
 
-/** 12 turns of capped text plus context fits comfortably; anything bigger is not the site's client. */
-const MAX_BODY_BYTES = 64 * 1024;
+/** A full history plus a long question fits, even in scripts that take three bytes a character. */
+const MAX_BODY_BYTES = 160 * 1024;
+/** Past this a question is a pasted document, worth a stronger model and a longer wait. */
+const LONG_QUESTION_CHARS = 600;
 
 function jsonError(status: number, message: string, headers: HeadersInit = {}) {
   return Response.json({ error: message, fallback: true }, { status, headers });
@@ -133,14 +137,15 @@ export async function POST(request: NextRequest) {
     console.warn(JSON.stringify({ event: "rc01.injection_signal", sample: latest.slice(0, 160) }));
   }
 
-  if (mode !== "claude") return streamAlternative(request, mode, turns, context);
+  const live = mode === "local" ? null : await gatherLiveContext(latest, context);
+  if (mode !== "claude" || !live) return streamAlternative(request, mode === "free" ? "free" : "local", turns, context, live);
 
   const messages: Anthropic.Beta.BetaMessageParam[] = turns.map((turn, index) =>
     index === turns.length - 1
       ? {
           role: "user",
           content: [
-            { type: "text", text: contextPreamble(context) },
+            { type: "text", text: `${contextPreamble(context)}\n${live.text}` },
             { type: "text", text: turn.content },
           ],
         }
@@ -156,6 +161,7 @@ export async function POST(request: NextRequest) {
         controller.enqueue(encoder.encode(encodeEvent(event)));
       };
 
+      for (const text of live.steps) send({ type: "status", text });
       try {
         for (let call = 1; call <= MAX_MODEL_CALLS; call++) {
           const modelStream = getClient().beta.messages.stream(
@@ -302,24 +308,34 @@ function streamAlternative(
   mode: "free" | "local",
   turns: ChatTurn[],
   context: VisitorContext,
+  live: LiveContext | null,
 ): Response {
   const latest = turns[turns.length - 1].content;
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: Rc01StreamEvent) => controller.enqueue(encoder.encode(encodeEvent(event)));
-      const config = mode === "free" ? freeProviderConfig() : null;
+      const provider = mode === "free" ? freeProviderConfig() : null;
+      const isLong = latest.length > LONG_QUESTION_CHARS;
+      const config = provider && isLong ? forLongQuestion(provider) : provider;
       try {
         if (!config) {
           sendLocal(send, latest);
           return;
         }
+        for (const text of live?.steps ?? []) send({ type: "status", text });
         const withContext: ChatTurn[] = turns.map((turn, index) =>
           index === turns.length - 1
-            ? { role: "user", content: `${contextPreamble(context)}\n\n${turn.content}` }
+            ? { role: "user", content: `${contextPreamble(context)}\n${live?.text ?? ""}\n\n${turn.content}\n\n${TRAILER_REMINDER}` }
             : turn,
         );
         let sentText = false;
+        const filter = createTrailerFilter();
+        const show = (text: string) => {
+          if (!text) return;
+          sentText = true;
+          send({ type: "text", text });
+        };
         try {
           for await (const text of streamFreeChat(config, {
             system: FREE_SYSTEM_PROMPT,
@@ -328,12 +344,19 @@ function streamAlternative(
             signal: request.signal,
           }, (model, error) =>
             console.warn(JSON.stringify({ event: "rc01.free_model_failover", model, status: error.status })),
+            isLong ? { hedgeMs: 4000, startDeadlineMs: 15_000 } : undefined,
           )) {
-            sentText = true;
-            send({ type: "text", text });
+            show(filter.push(text));
           }
-          if (!sentText) sendLocal(send, latest, true);
-          else send({ type: "done", reason: "complete" });
+          const { text: rest, actions, followups } = filter.end();
+          show(rest.trimEnd());
+          if (!sentText) {
+            sendLocal(send, latest, true);
+            return;
+          }
+          for (const action of actions) send({ type: "action", action });
+          if (followups.length) send({ type: "followups", items: followups });
+          send({ type: "done", reason: "complete" });
         } catch (error) {
           if (request.signal.aborted) return;
           console.error(JSON.stringify({ event: "rc01.free_provider_error", provider: config.name, message: String(error) }));

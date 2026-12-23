@@ -1,3 +1,4 @@
+import { parseFollowups } from "./trailer";
 import { audiences, parseAction, type Audience, type Rc01Action } from "./actions";
 
 /**
@@ -8,6 +9,9 @@ import { audiences, parseAction, type Audience, type Rc01Action } from "./action
 export type Rc01StreamEvent =
   | { type: "text"; text: string }
   | { type: "action"; action: Rc01Action }
+  /** What RC-01 is looking up, shown until the answer starts. */
+  | { type: "status"; text: string }
+  | { type: "followups"; items: string[] }
   | { type: "done"; reason: "complete" | "refused" | "truncated" }
   | { type: "error"; message: string; fallback: boolean };
 
@@ -34,6 +38,12 @@ export function parseEventLine(line: string): Rc01StreamEvent | null {
       const action = event.action as Record<string, unknown> | undefined;
       const parsed = action ? parseAction(action.type, action) : null;
       return parsed ? { type: "action", action: parsed } : null;
+    }
+    case "status":
+      return typeof event.text === "string" ? { type: "status", text: event.text.slice(0, 80) } : null;
+    case "followups": {
+      const items = parseFollowups(event.items);
+      return items.length ? { type: "followups", items } : null;
     }
     case "done":
       return event.reason === "refused" || event.reason === "truncated"
@@ -76,8 +86,12 @@ export function createEventParser() {
 // ---------------------------------------------------------------------------
 
 export const LIMITS = {
-  maxTurns: 12,
-  maxMessageChars: 800,
+  /** Odd, so the oldest turn kept is always the visitor's. */
+  maxTurns: 21,
+  /** The question being asked: room for a pasted job description or a log. */
+  maxMessageChars: 6000,
+  /** Earlier turns are trimmed to this, never rejected: RC-01's own answers can be long. */
+  maxHistoryChars: 2000,
   maxPathChars: 120,
 } as const;
 
@@ -106,7 +120,8 @@ export type ValidationResult =
 /**
  * Server-side validation of an untrusted request body. History must strictly
  * alternate and end on a user turn; every string is length-capped so a
- * visitor can't inflate token spend by pasting a novel.
+ * visitor can't inflate token spend by pasting a novel. The cap rejects only
+ * an oversized *question*; older turns are shortened instead.
  */
 export function validateRequest(body: unknown): ValidationResult {
   if (typeof body !== "object" || body === null) return { ok: false, error: "Invalid body." };
@@ -123,12 +138,13 @@ export function validateRequest(body: unknown): ValidationResult {
     if (typeof content !== "string" || !content.trim()) {
       return { ok: false, error: "Empty message." };
     }
-    if (content.length > LIMITS.maxMessageChars) {
+    const isLatest = index === recent.length - 1;
+    if (isLatest && content.length > LIMITS.maxMessageChars) {
       return { ok: false, error: `Messages are limited to ${LIMITS.maxMessageChars} characters.` };
     }
     const expected = (recent.length - 1 - index) % 2 === 0 ? "user" : "assistant";
     if (role !== expected) return { ok: false, error: "Turns must alternate." };
-    turns.push({ role, content: content.trim() });
+    turns.push({ role, content: isLatest ? content.trim() : content.trim().slice(0, LIMITS.maxHistoryChars) });
   }
 
   const ctx = (context ?? {}) as Record<string, unknown>;

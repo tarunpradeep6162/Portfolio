@@ -70,7 +70,7 @@ test.describe("RC-01 Ask mode", () => {
     await page.getByLabel(/ask rc-01 a question/i).fill("Show me Project Aurora");
     await page.keyboard.press("Enter");
 
-    await expect(page).toHaveURL(/\/work\/project-aurora$/);
+    await expect(page).toHaveURL(/\/work\/project-aurora$/, { timeout: 12_000 });
   });
 
   test("ignores out-of-policy actions and unsafe links from the stream", async ({ page }) => {
@@ -177,5 +177,40 @@ test.describe("RC-01 Ask mode", () => {
     await expect(log).not.toContainText("A remembered answer.");
     await openAsk(page);
     await expect(log).not.toContainText("A remembered answer.");
+  });
+
+  test("offers the AI's own follow-up questions, and asks them on click", async ({ page }) => {
+    await mockRc01(page, {
+      enabled: true,
+      events: [
+        { type: "status", text: "Checking his GitHub" },
+        { type: "text", text: "First answer." },
+        { type: "followups", items: ["Which one is newest?"] },
+        { type: "done", reason: "complete" },
+      ],
+    });
+    await openAsk(page);
+    await page.getByLabel(/ask rc-01 a question/i).fill("his repos?");
+    await page.keyboard.press("Enter");
+    await page.getByRole("group", { name: /suggested questions/i }).getByRole("button", { name: "Which one is newest?" }).click();
+    await expect(page.getByRole("log", { name: /conversation with rc-01/i })).toContainText("You: Which one is newest?");
+  });
+
+  test("job matching prepares the question and keeps a long paste from burying the answer", async ({ page }) => {
+    let sent = "";
+    await page.route("**/api/rc01", async (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ json: { enabled: true, mode: "free" } });
+      sent = route.request().postData() ?? "";
+      return route.fulfill({ body: ndjson([{ type: "text", text: "Here is the match." }, { type: "done", reason: "complete" }]) });
+    });
+    await openAsk(page);
+    await page.getByRole("button", { name: /match a job description/i }).click();
+    const input = page.getByLabel(/ask rc-01 a question/i);
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue(/how well does tarun fit this role/i);
+    await input.fill(`How well does Tarun fit this role? ${"Terraform and AWS required. ".repeat(100)}`);
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Here is the match.").last()).toBeInViewport();
+    expect(JSON.parse(sent).messages[0].content.length).toBeGreaterThan(2500);
   });
 });

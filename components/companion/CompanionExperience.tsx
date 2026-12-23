@@ -546,9 +546,12 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
           recordAudience(action.audience);
           break;
         case "copy_email":
-          void navigator.clipboard?.writeText(site.email).catch(() => undefined);
           playGesture("nod");
-          break;
+          if (!navigator.clipboard) return Promise.resolve(false);
+          return navigator.clipboard.writeText(site.email).then(
+            () => true,
+            () => false,
+          );
       }
     },
     [pathname, router, reducedMotion, scrollToSection, experienceDispatch, sound, resetInactivityTimer],

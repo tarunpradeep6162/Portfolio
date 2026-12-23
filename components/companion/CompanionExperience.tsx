@@ -995,11 +995,8 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
             }
           />
         ) : (
-          <div className="flex h-full items-start justify-center pt-2">
-            <CompanionPortrait
-              variant={portraitVariant}
-              className={cn("rc01-halo rounded-full border-0", hasConversation && subpanel === "chat" ? "h-24 w-24" : "h-40 w-40")}
-            />
+          <div className="h-full pt-2">
+            <CompanionPortrait cutout variant={portraitVariant} className="h-full w-full" />
           </div>
         )}
         <span className="sr-only">RC-01 is currently in the {companionState} state.</span>

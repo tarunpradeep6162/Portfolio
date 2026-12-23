@@ -6,18 +6,19 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { CompanionState } from "@/lib/companion/state";
 import { RC01_THEMES, type Rc01Theme } from "@/lib/companion/themes";
 import { GESTURE_DURATION_MS, robotSignals } from "@/lib/companion/robotSignals";
 import { buildAvatar } from "@/lib/avatar/buildAvatar";
 import { mergeAvatarMeshes } from "@/lib/avatar/mergeAvatar";
+import { studioEnvironment } from "@/lib/avatar/studio";
 import { HEAD_MODEL_URL, attachHeadModel } from "@/lib/avatar/headModel";
 
-/** The hologram portrait shown on the visor (public/rc01/). */
+/** Tarun's hologram, shown on the visor while RC-01 introduces itself (public/rc01/). */
 const FACE_TEXTURE_URL = "/rc01/face-holo.webp";
 
 const CORAL = "#ff6847";
+const WHITE = new THREE.Color("#ffffff");
 
 const JOINTS = [
   "hips",
@@ -27,6 +28,8 @@ const JOINTS = [
   "head",
   "upperArmL",
   "upperArmR",
+  "elbowL",
+  "elbowR",
   "forearmL",
   "forearmR",
   "handL",
@@ -35,12 +38,27 @@ const JOINTS = [
   "hipR",
   "kneeL",
   "kneeR",
+  "indexL",
+  "indexTipL",
+  "fingersL",
+  "fingersTipL",
+  "indexR",
+  "indexTipR",
+  "fingersR",
+  "fingersTipR",
 ] as const;
 type Joint = (typeof JOINTS)[number];
 
 function damp(current: number, target: number, lambda: number, delta: number) {
   return THREE.MathUtils.damp(current, target, lambda, delta);
 }
+
+/** Where RC-01 stands: framed from the belt up. */
+const STAND_Y = -1.38;
+const STAND_Z = 1.45;
+/** Seconds after opening during which the hologram portrait is on the visor. */
+const INTRO_FROM_S = 0.7;
+const INTRO_TO_S = 3.6;
 
 const deg = THREE.MathUtils.degToRad;
 
@@ -53,13 +71,12 @@ interface RC01ModelProps {
 }
 
 /**
- * RC-01, v9: Tarun's armoured digital twin (lib/avatar/buildAvatar.ts - the
- * same model as public/avatar/tarun-armour.glb), puppeted live by the
- * companion state machine and `robotSignals`: head gaze and pointer
- * tracking, nods and shrugs, waving / pointing / celebrating arms, a
- * breathing idle, and light strips + visor hologram that react to state
- * (boot flicker, thinking pulse, coral on error, voice glow, dim in sleep).
- * Framed from the knees up so the face reads inside the companion panel.
+ * RC-01's body (lib/avatar/buildAvatar.ts, the same model as
+ * public/avatar/tarun-armour.glb), puppeted live by the companion state
+ * machine and `robotSignals`: head and lenses that follow the pointer, blinks,
+ * nods and shrugs, arms and fingers with some weight to them, a breathing
+ * idle, and lights that react to state (boot flicker, thinking pulse, coral
+ * on error, voice glow, dim in sleep).
  */
 export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC01ModelProps) {
   const lights = RC01_THEMES[theme];
@@ -74,7 +91,7 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
 
   const avatar = useMemo(() => {
     const built = buildAvatar();
-    // ~140 draw calls -> ~65: static parts baked into their joints.
+    // Static parts baked into their joints.
     const unmerge = mergeAvatarMeshes(built.root);
     return {
       ...built,
@@ -106,12 +123,23 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
         .replace("#include <map_fragment>", `vec3 faceTint = diffuseColor.rgb;\ndiffuseColor.rgb = vec3(1.0);\n#include <map_fragment>\n${mono("diffuseColor.rgb")}\ndiffuseColor.rgb *= faceTint;`)
         .replace("#include <emissivemap_fragment>", `vec3 glowTint = totalEmissiveRadiance;\ntotalEmissiveRadiance = vec3(1.0);\n#include <emissivemap_fragment>\n${mono("totalEmissiveRadiance")}\ntotalEmissiveRadiance *= glowTint;`);
     };
-    // Shadows are off in the companion panel; skip the per-mesh shadow work.
+    // Plates shade each other; lights and glass neither cast nor catch shadows.
     avatar.root.traverse((o) => {
-      o.castShadow = false;
-      o.receiveShadow = false;
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const material = mesh.material as THREE.MeshStandardMaterial;
+      const solid = !material.transparent && material !== avatar.glow && material !== avatar.eye;
+      mesh.castShadow = solid;
+      mesh.receiveShadow = solid;
     });
-    return { joints, base, face, faceMesh, faceMono };
+    const eyes = ["eyeL", "eyeR"].map((name) => {
+      const object = avatar.root.getObjectByName(name)!;
+      return { object, home: object.position.clone() };
+    });
+    const voiceBar = avatar.root.getObjectByName("voiceBar")!;
+    const velocity = {} as Record<Joint, THREE.Vector3>;
+    for (const name of JOINTS) velocity[name] = new THREE.Vector3();
+    return { joints, base, velocity, face, faceMesh, faceMono, eyes, voiceBar };
   }, [avatar]);
   useEffect(() => () => avatar.dispose(), [avatar]);
 
@@ -129,21 +157,24 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
     };
   }, [avatar]);
 
-  // Studio reflections: a PMREM-filtered room environment, generated once
-  // per canvas (no HDR download), disposed with the canvas.
+  // Studio reflections, rendered once per theme (no HDR download).
   useEffect(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const room = new RoomEnvironment();
-    const envMap = pmrem.fromScene(room, 0.04).texture;
+    const envMap = studioEnvironment(gl, lights.rim, lights.edge);
     const previous = scene.environment;
     scene.environment = envMap;
     return () => {
       scene.environment = previous;
       envMap.dispose();
-      room.dispose?.();
-      pmrem.dispose();
     };
-  }, [gl, scene]);
+  }, [gl, scene, lights]);
+
+  // Aim the key light, and its shadow, at the chest.
+  useEffect(() => {
+    const key = keyRef.current;
+    if (!key) return;
+    key.target.position.set(0, 0.05, STAND_Z);
+    key.target.updateMatrixWorld();
+  }, []);
 
   // Load the hologram portrait outside React's render path; the visor stays
   // dark glass until it's ready, so a slow or failed load never looks broken.
@@ -180,6 +211,7 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
   const lastState = useRef<CompanionState | null>(null);
   const look = useRef(new THREE.Vector2(0, 0));
   const nextGlanceAt = useRef(2);
+  const nextBlinkAt = useRef(4);
   const glance = useRef(new THREE.Vector2(0, 0));
   const glowColor = useRef(new THREE.Color(lights.glow));
   const targetColor = useRef(new THREE.Color(lights.glow));
@@ -204,7 +236,9 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
     const walking = walk < 1;
     const walkEase = 1 - Math.pow(1 - walk, 3);
     const stride = walking ? Math.sin(t * 8.5) * (1 - walkEase * 0.85) : 0;
-    // Mood-change glitch: the hologram tears for a moment on each new state.
+    const sinceOpen = t - mountedAt.current;
+    const introducing = sinceOpen > INTRO_FROM_S && sinceOpen < INTRO_TO_S && Boolean(rig.face.map);
+    // Mood-change glitch: the lights stutter for a moment on each new state.
     const glitch = stateChanges.current > 0 && stateElapsed < 0.32;
 
     // Voice energy: word boundaries bump it; engines without boundary
@@ -238,6 +272,23 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
       r.x = damp(r.x, b.x + x, lambda, delta);
       r.y = damp(r.y, b.y + y, lambda, delta);
       r.z = damp(r.z, b.z + z, lambda, delta);
+    };
+
+    /** Like pose, but sprung: limbs carry weight, so they arrive and settle. */
+    const step = Math.min(delta, 0.05) / 3;
+    const swing = (name: Joint, x: number, y: number, z: number, stiffness = 62) => {
+      const rotation = j[name].rotation;
+      const b = base[name];
+      const v = rig.velocity[name];
+      const damping = 2 * Math.sqrt(stiffness) * 0.72;
+      for (let i = 0; i < 3; i++) {
+        v.x += (stiffness * (b.x + x - rotation.x) - damping * v.x) * step;
+        v.y += (stiffness * (b.y + y - rotation.y) - damping * v.y) * step;
+        v.z += (stiffness * (b.z + z - rotation.z) - damping * v.z) * step;
+        rotation.x += v.x * step;
+        rotation.y += v.y * step;
+        rotation.z += v.z * step;
+      }
     };
 
     // ---- Head: explicit gaze > pointer tracking > idle glances ----
@@ -289,24 +340,28 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
 
     if (rootRef.current) {
       const bootRise = state === "boot" ? (1 - Math.min(1, stateElapsed / 0.9)) * -0.25 : 0;
-      rootRef.current.position.y = damp(rootRef.current.position.y, -1.32 + bootRise + hop * 0.03, 8, delta);
-      rootRef.current.position.z = damp(rootRef.current.position.z, 1.0 - flinchAmount * 0.25, 14, delta);
-      rootRef.current.position.x = (1 - walkEase) * 1.7 + (glitch ? (Math.random() - 0.5) * 0.03 : 0);
+      rootRef.current.position.y = damp(rootRef.current.position.y, STAND_Y + bootRise + hop * 0.03, 8, delta);
+      rootRef.current.position.z = damp(rootRef.current.position.z, STAND_Z - flinchAmount * 0.25, 14, delta);
+      rootRef.current.position.x = (1 - walkEase) * 1.7 ;
       rootRef.current.rotation.y = deg(-12) - (1 - walkEase) * deg(55);
       if (walking) rootRef.current.position.y += Math.abs(Math.sin(t * 8.5)) * 0.018 * (1 - walkEase);
     }
-    if (rig.faceMesh) rig.faceMesh.position.x = glitch ? (Math.random() - 0.5) * 0.012 : 0;
 
     // ---- Arms. raise = outward (away from the body); fwd = toward camera;
-    //      bend = elbow flex. ----
-    const arm = { L: { raise: 0, fwd: 0, bend: deg(6) }, R: { raise: 0, fwd: 0, bend: deg(6) } };
+    //      bend = elbow flex;
+    //      up = 1 turns the elbow so it folds upward beside the head, palm out. ----
+    const arm = {
+      L: { raise: 0, fwd: 0, bend: deg(6), up: 0 },
+      R: { raise: 0, fwd: 0, bend: deg(6), up: 0, twist: 0 },
+    };
     const idleSwing = Math.sin(t * 1.1) * deg(2);
     arm.L.fwd = idleSwing + stride * deg(22);
     arm.R.fwd = -idleSwing - stride * deg(22);
     if (state === "greeting") {
       const lift = Math.sin(Math.min(1, stateElapsed / 0.8) * Math.PI);
-      arm.R.raise = deg(70) * lift;
-      arm.R.bend = deg(70) * lift;
+      arm.R.raise = deg(38) * lift;
+      arm.R.bend = deg(6 + 104 * lift);
+      arm.R.up = lift;
     } else if (state === "pointing") {
       // Point toward where the tour's target actually is on the page:
       // the arm on that side, raised by how far off-centre it sits.
@@ -324,8 +379,8 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
     } else if (state === "thinking") {
       // Hand to chin.
       arm.R.fwd = deg(40);
-      arm.R.raise = deg(-8);
-      arm.R.bend = deg(120);
+      arm.R.bend = deg(127);
+      arm.R.twist = deg(-45);
     } else if (state === "sleep") {
       arm.L.bend = arm.R.bend = deg(2);
     }
@@ -335,8 +390,11 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
     }
     const blend = (from: number, to: number) => THREE.MathUtils.lerp(from, to, envelope);
     if (gestureName === "wave") {
-      arm.R.raise = blend(arm.R.raise, deg(150));
-      arm.R.bend = blend(arm.R.bend, deg(40 + Math.sin(gestureProgress * Math.PI * 6) * 25));
+      // Up quickly, hold and wave, then down.
+      const hold = Math.min(1, envelope * 2.2);
+      arm.R.raise = THREE.MathUtils.lerp(arm.R.raise, deg(38), hold);
+      arm.R.bend = THREE.MathUtils.lerp(arm.R.bend, deg(108 + Math.sin(gestureProgress * Math.PI * 6) * 16), hold);
+      arm.R.up = Math.max(arm.R.up, hold);
     } else if (gestureName === "point") {
       arm.R.fwd = blend(arm.R.fwd, deg(80));
       arm.R.bend = blend(arm.R.bend, deg(4));
@@ -347,20 +405,52 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
         s.bend = blend(s.bend, deg(80));
       }
     } else if (gestureName === "celebrate") {
-      const pump = deg(155 + Math.sin(gestureProgress * Math.PI * 6) * 12);
+      const pump = Math.sin(gestureProgress * Math.PI * 6);
       for (const s of [arm.L, arm.R]) {
-        s.raise = blend(s.raise, pump);
-        s.bend = blend(s.bend, deg(25));
+        s.raise = blend(s.raise, deg(52 + pump * 8));
+        s.bend = blend(s.bend, deg(98 - pump * 10));
+        s.up = envelope;
       }
     }
     // Left arm hangs at -x: raising it outward is -z; right arm is +z.
     // Swinging forward (+z in front) is -x on both.
-    pose("upperArmL", -arm.L.fwd, 0, -arm.L.raise, 6);
-    pose("upperArmR", -arm.R.fwd, 0, arm.R.raise, 6);
-    pose("forearmL", -arm.L.bend, 0, 0, 7);
-    pose("forearmR", -arm.R.bend, 0, 0, 7);
-    pose("handL", 0, 0, 0, 6);
-    pose("handR", 0, gestureName === "wave" ? deg(-20) * envelope : 0, 0, 6);
+    swing("upperArmL", -arm.L.fwd, 0, -arm.L.raise);
+    swing("upperArmR", -arm.R.fwd, arm.R.twist, arm.R.raise);
+    swing("forearmL", -arm.L.bend, 0, 0, 80);
+    swing("forearmR", -arm.R.bend, 0, 0, 80);
+    pose("elbowL", 0, -arm.L.up * deg(80), 0, 9);
+    pose("elbowR", 0, arm.R.up * deg(80), 0, 9);
+    pose("handL", 0, -arm.L.up * deg(30), 0, 8);
+    pose("handR", 0, arm.R.up * deg(30), 0, 8);
+
+    // ---- Fingers: curl 0 = straight, 1 = fist; index moves on its own. ----
+    const waving = gestureName === "wave" || state === "greeting";
+    const pointingWith =
+      state === "pointing" ? ((gazeActive ? signals.gaze.x : 0.4) < 0 ? "L" : "R") : gestureName === "point" ? "R" : null;
+    for (const s of ["L", "R"] as const) {
+      const drift = Math.sin(t * 0.7 + (s === "L" ? 0 : 1.7)) * 0.05;
+      let rest = 0.2 + drift;
+      let index = 0.12 + drift;
+      if (pointingWith === s) {
+        index = 0;
+        rest = 0.95;
+      } else if ((waving && s === "R")) index = rest = 0.02;
+      else if (gestureName === "celebrate") index = rest = 0.95;
+      else if (gestureName === "shrug") index = rest = 0.08;
+      else if (state === "thinking" && s === "R") {
+        index = 0.25;
+        rest = 0.7;
+      } else if (state === "briefing" || voice > 0) {
+        rest = 0.3 + Math.sin(t * 2.4 + (s === "L" ? 0 : 1.2)) * 0.14;
+        index = rest * 0.5;
+      }
+      const curl = (base01: Joint, tip: Joint, amount: number, bindBase: number, bindTip: number) => {
+        pose(base01, amount * 1.45 - bindBase, 0, 0, 9);
+        pose(tip, amount * 1.7 - bindTip, 0, 0, 8);
+      };
+      curl(`index${s}`, `indexTip${s}`, index, 0.22, 0.34);
+      curl(`fingers${s}`, `fingersTip${s}`, rest, 0.22, 0.34);
+    }
 
     // ---- Light strips: state colour + intensity ----
     let glowTarget = 1.1 + Math.sin(t * 1.6) * 0.12;
@@ -376,7 +466,37 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
     glowColor.current.lerp(targetColor.current, Math.min(1, delta * 8));
     avatar.glow.emissive.copy(glowColor.current);
     avatar.glow.color.copy(glowColor.current).multiplyScalar(0.8);
-    avatar.glow.emissiveIntensity = damp(avatar.glow.emissiveIntensity, glowTarget, state === "boot" ? 30 : 8, delta);
+    if (glitch && Math.random() < 0.4) glowTarget = 0.3;
+    avatar.glow.emissiveIntensity = damp(avatar.glow.emissiveIntensity, glowTarget, state === "boot" || glitch ? 30 : 8, delta);
+
+    // ---- Lenses: follow the gaze, blink, narrow to think, close to rest ----
+    avatar.eye.emissive.copy(glowColor.current).lerp(WHITE, 0.35);
+    avatar.eye.color.copy(avatar.eye.emissive).multiplyScalar(0.5);
+    if (awake && t > nextBlinkAt.current) nextBlinkAt.current = t + 2.6 + Math.random() * 4;
+    const untilBlink = nextBlinkAt.current - t;
+    const lidOpen =
+      introducing || !awake
+        ? 0.02
+        : untilBlink < 0.14
+          ? 0.05
+          : state === "thinking"
+            ? 0.55
+            : state === "error"
+              ? 0.7
+              : state === "greeting" || state === "success"
+                ? 1.35
+                : 1;
+    for (const { object, home } of rig.eyes) {
+      object.scale.y = damp(object.scale.y, lidOpen, 26, delta);
+      object.position.x = home.x + THREE.MathUtils.clamp(l.x, -1.4, 1.4) * 0.0045;
+      object.position.y = home.y + THREE.MathUtils.clamp(l.y, -1.4, 1.4) * 0.003;
+    }
+    avatar.eye.emissiveIntensity = damp(avatar.eye.emissiveIntensity, introducing || !awake ? 0 : 1.15 + voice * 0.4, 10, delta);
+    avatar.halo.color.copy(glowColor.current);
+    avatar.halo.opacity = damp(avatar.halo.opacity, THREE.MathUtils.clamp(glowTarget * 0.32 + voice * 0.2, 0.03, 0.75), 8, delta);
+    // Voice: a thin line behind the glass that widens as RC-01 speaks.
+    rig.voiceBar.scale.y = damp(rig.voiceBar.scale.y, introducing ? 0.001 : Math.max(0.001, Math.min(1.5, voice * 1.8)), 22, delta);
+    rig.voiceBar.visible = rig.voiceBar.scale.y > 0.03;
 
     // ---- Stage lights: dim to rest, gather to think, lift with the voice ----
     const dim = state === "sleep" ? 0.25 : state === "boot" ? 0.5 : 1;
@@ -389,15 +509,15 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
       else edgeRef.current.color.set(lights.edge);
     }
 
-    // ---- Visor hologram: boot flicker, voice glow, error glitch, standby ----
-    if (rig.face.map) {
-      let target = 0.95 + voice * 0.3;
-      if (state === "boot") target = Math.random() < 0.35 ? 0.1 : Math.min(1, stateElapsed / 0.9);
-      else if (state === "sleep") target = 0.18;
-      else if (state === "thinking") target = 0.75 + Math.abs(Math.sin(t * 9)) * 0.25;
-      else if (state === "error") target = stateElapsed < 0.6 ? (Math.random() < 0.5 ? 0.3 : 1) : 0.9;
-      if (glitch) target = Math.random() < 0.5 ? 0.25 : 1;
-      rig.face.opacity = damp(rig.face.opacity, Math.min(1, target), state === "boot" || glitch ? 30 : 10, delta);
+    // ---- Visor hologram: Tarun's portrait, for the introduction only ----
+    let faceTarget = 0;
+    if (introducing) {
+      const settled = sinceOpen > INTRO_FROM_S + 0.5 && sinceOpen < INTRO_TO_S - 0.4;
+      faceTarget = settled ? 0.95 + voice * 0.05 : Math.random() < 0.35 ? 0.15 : 0.9;
+    }
+    rig.face.opacity = damp(rig.face.opacity, faceTarget, introducing ? 26 : 12, delta);
+    rig.faceMesh.visible = rig.face.opacity > 0.03;
+    if (rig.faceMesh.visible) {
       rig.face.emissiveIntensity = 1 + voice * 0.5;
       rig.faceMono.value = lights.faceMono;
       rig.face.color.set(lights.faceTint);
@@ -407,13 +527,28 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
 
   return (
     <group>
-      <group ref={rootRef} position={[0, -1.32, 1.0]} rotation={[0, deg(-12), 0]}>
+      <group ref={rootRef} position={[0, STAND_Y, STAND_Z]} rotation={[0, deg(-12), 0]}>
         <primitive object={avatar.root} />
       </group>
 
-      {/* Key, fill, and two coloured rims so black chrome separates from the dark panel */}
-      <ambientLight intensity={0.3} />
-      <directionalLight ref={keyRef} position={[2, 3, 3]} intensity={0.4} color={lights.key} />
+      {/* Key, fill, and two coloured rims so dark metal separates from the dark panel */}
+      <ambientLight intensity={0.2} />
+      <directionalLight
+        ref={keyRef}
+        position={[1.8, 2.8, 4.2]}
+        intensity={0.4}
+        color={lights.key}
+        castShadow={fullEmissiveDetail}
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-0.7}
+        shadow-camera-right={0.7}
+        shadow-camera-top={0.7}
+        shadow-camera-bottom={-0.7}
+        shadow-camera-near={2}
+        shadow-camera-far={6}
+        shadow-normalBias={0.004}
+        shadow-bias={-0.0006}
+      />
       <directionalLight position={[-2.5, 1, 1.5]} intensity={0.6} />
       <directionalLight ref={rimRef} position={[-1, 1.5, -3]} intensity={0.4} color={lights.rim} />
       <directionalLight ref={edgeRef} position={[3, 0.5, -1]} intensity={0.2} />

@@ -18,7 +18,7 @@ export interface QualitySettings {
 }
 
 export const qualityPresets: Record<QualityTier, QualitySettings> = {
-  high: { dpr: [1, 1.5], antialias: true, fullEmissiveDetail: true },
+  high: { dpr: [1, 2], antialias: true, fullEmissiveDetail: true },
   balanced: { dpr: [1, 1], antialias: true, fullEmissiveDetail: true },
   fallback: { dpr: [1, 1], antialias: false, fullEmissiveDetail: false },
 };

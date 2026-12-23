@@ -7,6 +7,8 @@ const ANIMATED = new Set([
   "hips", "spine", "chest", "neck", "head",
   "shoulderL", "shoulderR", "upperArmL", "upperArmR", "elbowL", "elbowR",
   "forearmL", "forearmR", "handL", "handR",
+  "indexL", "indexR", "indexTipL", "indexTipR", "fingersL", "fingersR", "fingersTipL", "fingersTipR",
+  "eyeL", "eyeR",
   "hipL", "hipR", "thighL", "thighR", "kneeL", "kneeR", "shinL", "shinR", "footL", "footR",
 ]);
 
@@ -16,7 +18,7 @@ const ANIMATED = new Set([
  * a joint - plates, strips, fingers, the torso/helmet shape groups - is
  * baked into that joint's space and drawn in a single call. Named meshes
  * (the visor, the hologram face - looked up by code) stay separate, so all
- * animation and per-part effects keep working. ~140 draws -> ~40.
+ * animation and per-part effects keep working. ~480 draws -> ~95.
  */
 export function mergeAvatarMeshes(root: THREE.Object3D): () => void {
   root.updateMatrixWorld(true);

@@ -3,6 +3,8 @@
  * Exports Tarun's armoured avatar (lib/avatar/buildAvatar.ts) to:
  *   public/avatar/tarun-armour.glb     - glTF binary with the "Idle" clip
  *   public/avatar/renders/{front,three-quarter,side,back}.png
+ *   public/rc01/portrait.webp          - the round head-and-shoulders portrait
+ *   public/rc01/bust.webp              - cut-out still for phones and devices without 3D
  *
  * Runs the real three.js builder + GLTFExporter inside headless Chromium
  * (the exporter needs browser APIs), serving the repo over a tiny local
@@ -21,10 +23,14 @@ const ROOT = process.cwd();
 const OUT = join(ROOT, "public/avatar");
 const TYPES = { ".js": "text/javascript", ".mjs": "text/javascript", ".webp": "image/webp", ".html": "text/html" };
 
-const builderTs = await readFile(join(ROOT, "lib/avatar/buildAvatar.ts"), "utf8");
-const builderJs = ts.transpileModule(builderTs, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
+const transpile = async (file) =>
+  ts.transpileModule(await readFile(join(ROOT, file), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+const modules = {
+  "/__builder.js": await transpile("lib/avatar/buildAvatar.ts"),
+  "/__studio.js": await transpile("lib/avatar/studio.ts"),
+};
 
 const page = `<!doctype html><html><body style="margin:0">
 <script type="importmap">{"imports":{
@@ -33,34 +39,31 @@ const page = `<!doctype html><html><body style="margin:0">
 <script type="module">
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildAvatar } from "/__builder.js";
+import { studioEnvironment } from "/__studio.js";
 
 const faceTexture = await new THREE.TextureLoader().loadAsync("/public/rc01/face-holo.webp");
 faceTexture.colorSpace = THREE.SRGBColorSpace;
 faceTexture.flipY = true;
 const avatar = buildAvatar({ faceTexture });
-
-// ---- GLB
-const glb = await new GLTFExporter().parseAsync(avatar.root, { binary: true, animations: avatar.clips });
-const bytes = new Uint8Array(glb);
-let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-window.__glb = btoa(bin);
+// The hologram is only for the live introduction; stills show the visor.
+avatar.root.getObjectByName("hologramFace").visible = false;
+avatar.root.getObjectByName("voiceBar").visible = false;
+avatar.eye.emissive.set("#dcff8a");
 
 // ---- Character-sheet renders
 const W = 700, H = 1050;
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
 renderer.setSize(W, H); renderer.setPixelRatio(1);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#0b0f14");
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = studioEnvironment(renderer, "#5b9be6", "#c9ff39");
 const key = new THREE.DirectionalLight("#ffffff", 2.2); key.position.set(2, 4, 3); key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048); key.shadow.camera.left = -1; key.shadow.camera.right = 1; key.shadow.camera.top = 2; key.shadow.camera.bottom = -0.2;
-scene.add(key, new THREE.DirectionalLight("#748cff", 1.6).translateX(-3).translateY(2).translateZ(-2), new THREE.DirectionalLight("#d8ff4f", 0.9).translateX(3).translateZ(-2));
+scene.add(key, new THREE.DirectionalLight("#5b9be6", 2.8).translateX(-3).translateY(2).translateZ(-2), new THREE.DirectionalLight("#c9ff39", 0.9).translateX(3).translateZ(-2));
 scene.add(new THREE.AmbientLight("#ffffff", 0.25));
 const floor = new THREE.Mesh(new THREE.CircleGeometry(0.9, 64), new THREE.ShadowMaterial({ opacity: 0.45 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
@@ -76,15 +79,48 @@ for (const [name, angle] of Object.entries(views)) {
   renderer.render(scene, camera);
   window.__renders[name] = renderer.domElement.toDataURL("image/png");
 }
+// ---- Stills for the companion panel
+floor.visible = glowDisc.visible = false;
+avatar.root.rotation.y = -0.3;
+avatar.root.getObjectByName("head").rotation.y = 0.12;
+key.shadow.normalBias = 0.004; key.shadow.bias = -0.0005;
+const still = (w, h, y, span, background, exposure = 1.15) => {
+  renderer.toneMappingExposure = exposure;
+  scene.background = background ? new THREE.Color(background) : null;
+  renderer.setClearColor(0x000000, 0);
+  renderer.setSize(w, h);
+  const lens = new THREE.PerspectiveCamera(24, w / h, 0.1, 50);
+  lens.position.set(0, y + 0.03, span / 2 / Math.tan(Math.PI / 15));
+  lens.lookAt(0, y, 0);
+  renderer.render(scene, lens);
+  return renderer.domElement.toDataURL("image/webp", 0.9);
+};
+window.__stills = {
+  portrait: still(320, 320, 1.665, 0.35, "#1d4478", 1.7),
+  bust: still(1000, 800, 1.5, 0.72, null),
+};
+// ---- GLB, last: glTF has no additive bloom, and the exporter can't pack the
+// generated grain texture, so both are left out of the file.
+avatar.root.rotation.y = 0;
+avatar.root.getObjectByName("head").rotation.y = 0;
+avatar.root.traverse((o) => {
+  if (!o.isMesh) return;
+  if (o.material === avatar.halo) o.visible = false;
+  if (o.material.roughnessMap) o.material.roughnessMap = null;
+});
+const glb = await new GLTFExporter().parseAsync(avatar.root, { binary: true, animations: avatar.clips, onlyVisible: true });
+const bytes = new Uint8Array(glb);
+let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+window.__glb = btoa(bin);
 window.__done = true;
 </script></body></html>`;
 
 const server = createServer(async (req, res) => {
   const url = decodeURIComponent(new URL(req.url, "http://x").pathname);
   if (url === "/") return res.end(page);
-  if (url === "/__builder.js") {
+  if (modules[url]) {
     res.setHeader("content-type", "text/javascript");
-    return res.end(builderJs);
+    return res.end(modules[url]);
   }
   const file = normalize(join(ROOT, url));
   if (!file.startsWith(ROOT)) return res.writeHead(403).end();
@@ -104,15 +140,21 @@ const browser = await chromium.launch({
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 const tab = await browser.newPage();
-tab.on("pageerror", (e) => console.error("page error:", e.message));
+tab.on("pageerror", (e) => {
+  console.error("page error:", e.message);
+  process.exit(1);
+});
 await tab.goto(`http://localhost:${port}/`);
 await tab.waitForFunction(() => window.__done === true, null, { timeout: 180_000 });
-const { glb, renders } = await tab.evaluate(() => ({ glb: window.__glb, renders: window.__renders }));
+const { glb, renders, stills } = await tab.evaluate(() => ({ glb: window.__glb, renders: window.__renders, stills: window.__stills }));
 
 await mkdir(join(OUT, "renders"), { recursive: true });
 await writeFile(join(OUT, "tarun-armour.glb"), Buffer.from(glb, "base64"));
 for (const [name, dataUrl] of Object.entries(renders)) {
   await writeFile(join(OUT, "renders", `${name}.png`), Buffer.from(dataUrl.split(",")[1], "base64"));
+}
+for (const [name, dataUrl] of Object.entries(stills)) {
+  await writeFile(join(ROOT, "public/rc01", `${name}.webp`), Buffer.from(dataUrl.split(",")[1], "base64"));
 }
 console.log(`wrote public/avatar/tarun-armour.glb (${Math.round(Buffer.from(glb, "base64").length / 1024)} KB) + ${Object.keys(renders).length} renders`);
 await browser.close();

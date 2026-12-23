@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { CompanionPortrait } from "./CompanionPortrait";
+import { CompanionStage } from "./CompanionStage";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Check, Copy, Mic, RotateCcw, Square, TerminalSquare } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -225,6 +227,10 @@ export function CompanionChat({
   useEffect(() => {
     const log = logRef.current;
     if (!log || !followRef.current) return;
+    if (messages.length === 0) {
+      log.scrollTop = 0;
+      return;
+    }
     const questions = log.querySelectorAll<HTMLElement>("[data-question]");
     const latest = questions[questions.length - 1];
     const bottom = log.scrollHeight - log.clientHeight;
@@ -309,6 +315,12 @@ export function CompanionChat({
       >
         {messages.length === 0 && (
           <div className="py-2">
+            {/* Phones chat without the 3D stage, so RC-01 greets them as a still. */}
+            <CompanionStage className="relative -mt-2 mb-3 h-32 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_18%,black_82%,transparent)] lg:hidden">
+              <div className="h-full pt-1">
+                <CompanionPortrait cutout className="h-full w-full" />
+              </div>
+            </CompanionStage>
             <p className="font-display text-[1.6rem] leading-tight text-[var(--color-cloud-linen)]">What would you like to know?</p>
             <p className="mt-2 text-[var(--color-telemetry-steel)]">
               {mode === "local"
@@ -375,8 +387,9 @@ export function CompanionChat({
           role="group"
           className={cn(
             "mt-3 flex shrink-0 gap-1.5",
-            // One swipeable row once a conversation needs the height.
-            messages.length ? "overflow-x-auto [scrollbar-width:none]" : "flex-wrap",
+            // One swipeable row on phones, and once a conversation needs the height.
+            "overflow-x-auto [scrollbar-width:none]",
+            !messages.length && "lg:flex-wrap",
           )}
           aria-label="Suggested questions"
         >

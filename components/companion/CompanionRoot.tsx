@@ -55,8 +55,8 @@ function CompanionLoadingSkeleton() {
           3D bundle is still loading, but the boot sequence is already
           visible rather than a blank rectangle. */}
       <CompanionStage className="relative mt-3 h-40 w-full overflow-hidden rounded-lg sm:h-44">
-        <div className="relative flex h-full items-center justify-center opacity-60">
-          <CompanionPortrait variant="sleep" className="h-28 w-28" />
+        <div className="relative h-full pt-2 opacity-60">
+          <CompanionPortrait cutout variant="sleep" className="h-full w-full" />
         </div>
         <div className="absolute inset-x-0 top-0 h-px rc01-scan bg-[var(--color-signal-lime)]/70 motion-reduce:hidden" />
       </CompanionStage>

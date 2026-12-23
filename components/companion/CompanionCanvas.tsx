@@ -120,6 +120,7 @@ export function CompanionCanvas({ state, quality, theme, accentColor, onError, o
       <CanvasErrorBoundary onError={onError}>
         <Canvas
           dpr={quality.dpr}
+          shadows={quality.fullEmissiveDetail ? "percentage" : false}
           frameloop={running ? "always" : "never"}
           gl={{ antialias: quality.antialias, alpha: true, powerPreference: "low-power" }}
           camera={{ position: [0, 0.05, 3.3], fov: 30 }}

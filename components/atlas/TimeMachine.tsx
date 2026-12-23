@@ -49,7 +49,7 @@ export function TimeMachine({
     <div className="mt-10 border-t border-[var(--line)] pt-8">
       <p
         id={headingId}
-        className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]"
+        className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]"
       >
         Architecture Time Machine
       </p>
@@ -97,7 +97,7 @@ export function TimeMachine({
           role="status"
           className="mt-4 border border-[var(--color-signal-lime)]/30 bg-[var(--color-signal-lime)]/5 px-4 py-3"
         >
-          <p className="font-mono text-[9px] uppercase tracking-[0.08em] text-[var(--ink)]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)]">
             Stage {activeIndex + 1} of {stages.length}: {active.label}
           </p>
           <p className="mt-1.5 text-xs leading-5 text-[var(--ink-muted)]">{active.description}</p>
@@ -109,7 +109,7 @@ export function TimeMachine({
             onClick={() => goTo(activeIndex - 1)}
             disabled={activeIndex === 0}
             aria-label={`Previous stage in ${projectLabel}'s timeline`}
-            className="rounded border border-[var(--line)] px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--ink-muted)] transition-colors hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--line)] disabled:hover:text-[var(--ink-muted)]"
+            className="rounded border border-[var(--line)] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)] transition-colors hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--line)] disabled:hover:text-[var(--ink-muted)]"
           >
             Previous
           </button>
@@ -118,7 +118,7 @@ export function TimeMachine({
             onClick={() => goTo(activeIndex + 1)}
             disabled={activeIndex === stages.length - 1}
             aria-label={`Next stage in ${projectLabel}'s timeline`}
-            className="rounded border border-[var(--line)] px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--ink-muted)] transition-colors hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--line)] disabled:hover:text-[var(--ink-muted)]"
+            className="rounded border border-[var(--line)] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)] transition-colors hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--line)] disabled:hover:text-[var(--ink-muted)]"
           >
             Next
           </button>

@@ -9,7 +9,7 @@ export function ExperienceTimeline({ roles }: { roles: ExperienceRole[] }) {
           data-reveal
           className="grid gap-4 border-b border-[var(--line)] py-7 sm:grid-cols-[3rem_1fr] sm:gap-6 sm:py-8"
         >
-          <span className="font-mono text-[9px] tracking-[0.16em] text-[var(--accent-secondary)]">
+          <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--accent-secondary)]">
             0{index + 1}
           </span>
           <div>
@@ -17,11 +17,11 @@ export function ExperienceTimeline({ roles }: { roles: ExperienceRole[] }) {
               <h3 className="font-display text-xl font-semibold tracking-[-0.035em] text-[var(--ink)]">
                 {role.role}
               </h3>
-              <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
                 {role.dates}
               </p>
             </div>
-            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-secondary)]">
+            <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--accent-secondary)]">
               {role.org}
               {role.location ? ` · ${role.location}` : ""}
             </p>

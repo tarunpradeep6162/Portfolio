@@ -71,7 +71,7 @@ function PipelineArt({ steps }: { steps: string[] }) {
   return (
     <svg
       viewBox="0 0 1200 700"
-      className="h-full w-full"
+      className="cover-art h-full w-full"
       role="img"
       aria-label={`Deployment pipeline: ${steps.join(" then ")}`}
     >
@@ -156,7 +156,7 @@ function HubSpokeArt({ steps }: { steps: string[] }) {
   return (
     <svg
       viewBox="0 0 1200 700"
-      className="h-full w-full"
+      className="cover-art h-full w-full"
       role="img"
       aria-label={`Orchestration flow: ${steps.join(" then ")}`}
     >
@@ -312,7 +312,7 @@ function TieredArt({ steps }: { steps: string[] }) {
   return (
     <svg
       viewBox="0 0 1200 700"
-      className="h-full w-full"
+      className="cover-art h-full w-full"
       role="img"
       aria-label={`Architecture tiers: ${steps.join(" then ")}`}
     >
@@ -405,7 +405,7 @@ function FlowArt({ steps }: { steps: string[] }) {
   return (
     <svg
       viewBox="0 0 1200 700"
-      className="h-full w-full"
+      className="cover-art h-full w-full"
       role="img"
       aria-label={`Application flow: ${steps.join(" then ")}`}
     >

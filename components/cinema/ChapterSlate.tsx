@@ -64,7 +64,7 @@ export function ChapterSlate({ chapter, title, note }: { chapter: string; title:
       <div aria-hidden className="slate-bar absolute inset-x-0 top-0 h-[16%] origin-top bg-black" />
       <div aria-hidden className="slate-bar absolute inset-x-0 bottom-0 h-[16%] origin-bottom bg-black" />
       <div className="relative mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-10 xl:px-12">
-        <p className="slate-chapter font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--color-signal-lime)]">
+        <p className="slate-chapter font-mono text-[11px] uppercase tracking-[0.3em] text-[var(--color-signal-lime)]">
           {chapter}
         </p>
         <h2 className="slate-title mt-4 font-display text-[clamp(2.4rem,1.4rem+4.6vw,6.4rem)] font-semibold leading-[0.9] tracking-[-0.04em] text-[var(--color-cloud-linen)]">
@@ -73,7 +73,7 @@ export function ChapterSlate({ chapter, title, note }: { chapter: string; title:
         <div className="mt-6 flex items-center gap-4">
           <span aria-hidden className="slate-rule h-px w-24 origin-left bg-[var(--color-signal-lime)]" />
           {note && (
-            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-telemetry-steel)]">{note}</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--color-telemetry-steel)]">{note}</p>
           )}
         </div>
       </div>

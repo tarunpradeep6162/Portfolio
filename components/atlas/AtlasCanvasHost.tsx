@@ -123,7 +123,7 @@ export function AtlasCanvasHost({
 
   if (reducedMotion) {
     return (
-      <p className="mt-4 font-mono text-[9px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
+      <p className="mt-4 font-mono text-[11px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
         3D view unavailable while reduced motion is enabled - the diagram above is complete.
       </p>
     );
@@ -131,7 +131,7 @@ export function AtlasCanvasHost({
 
   if (!webglSupported) {
     return (
-      <p className="mt-4 font-mono text-[9px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
+      <p className="mt-4 font-mono text-[11px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
         3D view unavailable - WebGL not supported in this browser. The diagram above is complete.
       </p>
     );
@@ -139,7 +139,7 @@ export function AtlasCanvasHost({
 
   if (preferences.lowPowerMode) {
     return (
-      <p className="mt-4 font-mono text-[9px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
+      <p className="mt-4 font-mono text-[11px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
         3D view unavailable while low-power mode is on - the diagram above is complete.
       </p>
     );
@@ -147,7 +147,7 @@ export function AtlasCanvasHost({
 
   if (erroredOut) {
     return (
-      <p className="mt-4 font-mono text-[9px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
+      <p className="mt-4 font-mono text-[11px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
         3D view failed to load - the diagram above is complete.
       </p>
     );
@@ -179,12 +179,12 @@ export function AtlasCanvasHost({
             type="button"
             aria-pressed={cinematic}
             onClick={() => setCinematic((v) => !v)}
-            className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:text-[var(--color-signal-lime)] aria-pressed:text-[var(--color-signal-lime)]"
+            className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:text-[var(--color-signal-lime)] aria-pressed:text-[var(--color-signal-lime)]"
           >
             <Clapperboard size={13} aria-hidden />
             {cinematic ? "Stop incident film" : "Play incident film"}
           </button>
-          <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
             Traffic follows live GitHub activity
             {pulse.weekEvents !== null ? ` · ${pulse.weekEvents} public events this week` : ""}
           </p>
@@ -192,7 +192,7 @@ export function AtlasCanvasHost({
         {cinematic && (
           <p
             role="status"
-            className="mt-3 border-l-2 border-[var(--color-signal-coral)] pl-3 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)]"
+            className="mt-3 border-l-2 border-[var(--color-signal-coral)] pl-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)]"
           >
             {incidentPhase.phase === "tour" && "Walking the system, node by node"}
             {incidentPhase.phase === "incident" && `Incident: ${failedLabel} is down - alarms firing`}
@@ -208,7 +208,7 @@ export function AtlasCanvasHost({
             setCinematic(false);
             dispatch({ type: "SCENE_CHANGED", scene: null });
           }}
-          className="mt-3 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:text-[var(--color-signal-lime)]"
+          className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:text-[var(--color-signal-lime)]"
         >
           Close 3D view
         </button>
@@ -230,7 +230,7 @@ export function AtlasCanvasHost({
       onPointerEnter={armPrefetch}
       onFocus={armPrefetch}
       onTouchStart={armPrefetch}
-      className="mt-4 inline-flex items-center gap-2 rounded border border-[var(--line)] px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
+      className="mt-4 inline-flex items-center gap-2 rounded border border-[var(--line)] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
     >
       <Boxes size={13} aria-hidden />
       Enter 3D view

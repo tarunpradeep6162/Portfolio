@@ -32,10 +32,10 @@ export function SiteHeader() {
             className="h-10 w-auto text-[var(--color-signal-lime)] transition-[filter,transform] duration-300 group-hover:scale-105"
           />
           <span className="hidden sm:block">
-            <span className="block font-display text-[11px] font-bold uppercase tracking-[0.13em]">
+            <span className="block font-display text-[15px] uppercase leading-tight tracking-[0.1em]">
               Tarun Pradeep
             </span>
-            <span className="mt-0.5 block font-mono text-[8px] uppercase tracking-[0.22em] text-[var(--color-telemetry-steel)]">
+            <span className="mt-0.5 block font-mono text-[11px] uppercase tracking-[0.22em] text-[var(--color-telemetry-steel)]">
               Cloud systems
             </span>
           </span>
@@ -43,7 +43,7 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Primary" className="hidden sm:block">
-          <ul className="flex items-center gap-7 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--color-cloud-linen)] lg:gap-10">
+          <ul className="flex items-center gap-7 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--color-cloud-linen)] lg:gap-10">
             {links.map((link, index) => {
               const active =
                 pathname === link.href ||
@@ -63,7 +63,7 @@ export function SiteHeader() {
                     <span
                       aria-hidden
                       className={cn(
-                        "text-[8px]",
+                        "text-[11px]",
                         active
                           ? "text-[var(--color-signal-lime)]"
                           : "text-[var(--color-telemetry-steel)]",

@@ -38,7 +38,7 @@ export default function AboutPage() {
             </p>
             <Link
               href="/work"
-              className="mt-8 inline-flex items-center gap-3 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]"
+              className="mt-8 inline-flex items-center gap-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]"
             >
               Inspect the work <ArrowUpRight size={14} aria-hidden />
             </Link>
@@ -66,7 +66,7 @@ export default function AboutPage() {
           <p className="max-w-[23ch] font-display text-display font-semibold leading-[0.98] tracking-[-0.06em]">
             &ldquo;{about.philosophy}&rdquo;
           </p>
-          <p className="mt-8 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
+          <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
             Operating principle / not a slogan
           </p>
         </Container>
@@ -100,14 +100,14 @@ export default function AboutPage() {
                   key={entry.credential}
                   className="grid grid-cols-[2.5rem_1fr] gap-3 border-b border-[var(--line)] py-6"
                 >
-                  <span className="font-mono text-[9px] text-[var(--accent-secondary)]">
+                  <span className="font-mono text-[11px] text-[var(--accent-secondary)]">
                     0{index + 1}
                   </span>
                   <div>
                     <h2 className="font-display text-lg font-semibold leading-tight tracking-[-0.035em]">
                       {entry.credential}
                     </h2>
-                    <p className="mt-3 font-mono text-[9px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
+                    <p className="mt-3 font-mono text-[11px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
                       {entry.institution} · {entry.date}
                     </p>
                   </div>

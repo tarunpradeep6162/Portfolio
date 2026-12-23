@@ -204,7 +204,9 @@ export const projects: Project[] = [
       "Verified pipeline execution actually ran on the agent rather than the controller, confirming the separation held under real jobs.",
     outcome:
       "Orchestration and build execution running on separate hosts, improving maintainability and giving a path to scale build capacity independently of the controller.",
-    links: [],
+    links: [
+      { label: "Agent pipeline repository", href: "https://github.com/tarunpradeep6162/jenkins" },
+    ],
     screenshot: {
       status: "needs-input",
       note: "No screenshot supplied yet for the Jenkins controller/agent setup.",
@@ -470,7 +472,10 @@ export const projects: Project[] = [
     summary:
       "S3 static website hosting deployed via GitHub Actions, including an AWS region correction learned during troubleshooting.",
     toolsAndServices: ["Amazon S3", "GitHub Actions"],
-    links: { status: "needs-input", note: "No repository link supplied yet." },
+    links: {
+      status: "ready",
+      value: [{ label: "S3 deploy workflow repository", href: "https://github.com/tarunpradeep6162/S3C1-CD" }],
+    },
   },
   {
     kind: "lab",

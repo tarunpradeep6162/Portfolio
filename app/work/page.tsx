@@ -37,7 +37,7 @@ export default function WorkPage() {
           </div>
           <dl className="grid grid-cols-2 border border-[var(--line)]">
             <div className="border-r border-[var(--line)] p-5">
-              <dt className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+              <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
                 Case studies
               </dt>
               <dd className="mt-3 font-display text-5xl font-semibold tracking-[-0.06em] text-[var(--accent)]">
@@ -45,7 +45,7 @@ export default function WorkPage() {
               </dd>
             </div>
             <div className="p-5">
-              <dt className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+              <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
                 Lab records
               </dt>
               <dd className="mt-3 font-display text-5xl font-semibold tracking-[-0.06em] text-[var(--accent)]">

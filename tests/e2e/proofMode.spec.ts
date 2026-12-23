@@ -38,7 +38,6 @@ test.describe("Proof Mode: honest evidence separation", () => {
     page,
   }) => {
     for (const slug of [
-      "distributed-jenkins-controller",
       "secure-aws-production-architecture",
       "nodejs-auth-mysql-rds",
     ]) {

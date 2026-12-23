@@ -13,387 +13,202 @@ export interface BlogPost {
   readingTime: number;
 }
 
+/**
+ * Write-ups of work that is documented in content/projects.ts and in the
+ * linked repositories. Code samples are taken from those repositories.
+ * Nothing here may go beyond what those two sources show.
+ */
 export const blogPosts: BlogPost[] = [
   {
-    id: '1',
-    slug: 'infrastructure-as-code-best-practices',
-    title: 'Infrastructure as Code: Best Practices for Cloud Delivery',
-    description: 'Learn how to manage infrastructure programmatically for reliable, reproducible deployments.',
-    excerpt: 'Infrastructure as Code (IaC) transforms manual infrastructure management into automated, version-controlled code...',
-    author: 'Tarun Pradeep B',
-    date: '2024-08-15',
-    tags: ['infrastructure', 'iac', 'terraform', 'aws', 'automation'],
+    id: "1",
+    slug: "proving-a-sonarqube-gate-blocks",
+    title: "I broke my own tests to prove the quality gate works",
+    description:
+      "A SonarQube Quality Gate that has only ever passed proves nothing. How I made two Jenkins pipelines fail on purpose, and what stopped when they did.",
+    excerpt: "A gate that has only ever passed proves nothing, so I made mine fail on purpose.",
+    author: "Tarun Pradeep B",
+    date: "2026-12-23",
+    tags: ["Jenkins", "SonarQube", "CI/CD"],
     featured: true,
-    readingTime: 8,
+    readingTime: 3,
     content: `
-# Infrastructure as Code: Best Practices for Cloud Delivery
+I built two Jenkins pipelines, one for a Python app tested with pytest and one for a Node.js app tested with Jest. Both follow the same order: run the tests, measure coverage, send the results to SonarQube, wait for its verdict, and only then build a Docker image.
 
-Infrastructure as Code (IaC) has become essential for modern cloud operations. By treating infrastructure as code, teams can achieve:
+The first runs were green. That told me the happy path worked. It did not tell me whether a bad build would be stopped.
 
-## Key Benefits
+## The gate
 
-- **Reproducibility**: Deploy identical environments consistently
-- **Version Control**: Track changes and rollback when needed
-- **Collaboration**: Enable teams to work together on infrastructure
-- **Automation**: Reduce manual errors and deployment time
+I set custom Quality Gates in SonarQube. A build fails if overall coverage drops below 80%, or if duplicated lines go above 3%.
 
-## Popular IaC Tools
+SonarQube deciding "no" is only half of it. Jenkins has to act on that answer. This is the stage that does it, the same in both pipelines:
 
-### Terraform
-Terraform is a powerful tool for defining infrastructure across multiple cloud providers. It uses HCL (HashiCorp Configuration Language) to declare resources.
+\`\`\`groovy
+stage('Quality Gate') {
+    steps {
+        timeout(time: 10, unit: 'MINUTES') {
+            script {
+                def qg = waitForQualityGate()
 
-\`\`\`hcl
-resource "aws_instance" "web" {
-  ami           = "ami-0c55b159cbfafe1f0"
-  instance_type = "t2.micro"
+                echo "Quality Gate Status: \${qg.status}"
 
-  tags = {
-    Name = "web-server"
-  }
+                if (qg.status != 'OK') {
+                    error "Quality Gate failed: \${qg.status}"
+                }
+            }
+        }
+    }
 }
 \`\`\`
 
-### CloudFormation
-AWS CloudFormation allows you to define and provision AWS infrastructure using YAML or JSON templates.
+The \`error\` call is the important line. Without it, the pipeline would print the bad status and carry on to the Docker stages.
 
-### Ansible
-Ansible is agentless configuration management that works great for infrastructure provisioning and application deployment.
+A webhook from SonarQube to Jenkins delivers the result, so the pipeline is told the answer instead of polling for it. The timeout is there so a missing answer cannot hold the build forever.
 
-## Best Practices
+## Making it fail
 
-1. **Organize by Environment**: Keep development, staging, and production configs separate
-2. **Use Version Control**: Store all IaC files in Git with proper branching strategies
-3. **Implement Code Review**: Require peer review before infrastructure changes
-4. **Test Infrastructure**: Use tools like Terraform plan and TFLint to validate code
-5. **Document Everything**: Clearly document the purpose and usage of each resource
-6. **Encrypt Sensitive Data**: Use secrets management for credentials and keys
-7. **Implement Gradual Rollouts**: Use blue-green deployments for infrastructure changes
+I cut each test suite down to a single test. The remaining test still passed, so the test stage stayed green. But coverage fell to 50%.
 
-## Common Pitfalls to Avoid
+- SonarQube returned **ERROR**.
+- Jenkins failed the build at the Quality Gate stage.
+- Docker Build and Docker Test were both skipped.
 
-- Hardcoding values instead of using variables
-- Lack of state management and backup strategies
-- Insufficient testing before production deployment
-- Missing documentation for infrastructure decisions
-- Not implementing proper access controls
+Then I put the full suites back. Coverage returned to 100%, the gate went back to OK, and the images built.
 
-## Conclusion
+This is the difference between "tests pass" and "the code is tested". With one test left, every test passed. Only the coverage threshold noticed that half the code was no longer checked.
 
-Infrastructure as Code is not just a technical practice—it's a culture shift that enables faster, safer, and more reliable cloud delivery. Start small, establish good practices early, and scale your IaC maturity over time.
-    `,
+## Two details that mattered
+
+- **Each language reports coverage in its own format.** Python produces \`coverage.xml\`, Node.js produces an LCOV file, and each needs its own SonarQube setting pointing to it.
+- **The project key must match exactly.** My Node.js analysis needed its key lined up with the one SonarQube displayed.
+
+The analysis tokens are stored as Jenkins secret-text credentials, so they never appear in the Jenkinsfile or the repository.
+
+## What I took from it
+
+A safety check is only proven once you have watched it refuse something. Making it fail belongs in the setup, not in a later audit.
+
+The full case study, with screenshots of the gate and its conditions, is [here](/work/jenkins-sonarqube-quality-gates). Both pipelines are public: [Python](https://github.com/tarunpradeep6162/python-sonarqube-jenkins) and [Node.js](https://github.com/tarunpradeep6162/nodejs-sonarqube-jenkins).
+`,
   },
   {
-    id: '2',
-    slug: 'ci-cd-pipeline-automation',
-    title: 'Building Robust CI/CD Pipelines for Production Delivery',
-    description: 'Complete guide to designing CI/CD pipelines that ensure code quality and deployment safety.',
-    excerpt: 'A robust CI/CD pipeline is the backbone of reliable software delivery. In this guide, we explore...',
-    author: 'Tarun Pradeep B',
-    date: '2024-08-10',
-    tags: ['cicd', 'automation', 'devops', 'deployment', 'testing'],
-    featured: true,
-    readingTime: 10,
+    id: "2",
+    slug: "ecr-without-access-keys",
+    title: "NoCredentials: pushing to Amazon ECR without storing a key",
+    description:
+      "My first ECR command failed with NoCredentials. The quick fix was an access key. I attached an IAM role instead, then split push and pull between two hosts.",
+    excerpt: "The quick fix for NoCredentials is an access key. I used an IAM role instead.",
+    author: "Tarun Pradeep B",
+    date: "2026-12-23",
+    tags: ["AWS", "Docker", "Jenkins"],
+    readingTime: 3,
     content: `
-# Building Robust CI/CD Pipelines for Production Delivery
+I had a small Java 21 service, built with Maven and packaged in Docker. The goal was to store versioned images in a private Amazon ECR repository, run them on a second EC2 instance, and let Jenkins publish new versions.
 
-Modern software development demands automated testing, building, and deployment. A well-designed CI/CD pipeline ensures code quality while enabling rapid iteration.
+The first ECR commands failed with \`NoCredentials\`.
 
-## Pipeline Stages
+## Why it failed
 
-### 1. Source Control Integration
-Connect your repository to trigger builds automatically on code push.
+The EC2 instance had no IAM role attached, so the AWS CLI had no identity to use. The fast way past that error is to create an access key and paste it in with \`aws configure\`. It works, and it leaves a long-lived secret sitting on a server.
 
-### 2. Continuous Integration (CI)
-- Build the application
-- Run unit tests
-- Execute integration tests
-- Analyze code quality
-- Generate security reports
+I attached a role to the instance instead, and then asked AWS who I was:
 
-### 3. Artifact Management
-Store build artifacts in a secure repository (Artifactory, ECR, etc.) for deployment.
+\`\`\`bash
+aws sts get-caller-identity
+\`\`\`
 
-### 4. Continuous Deployment (CD)
-- Deploy to staging environment
-- Run smoke tests
-- Deploy to production
-- Monitor application health
+When that returned the role, the ECR commands had what they needed. No key was created, so there is no key to leak or rotate.
 
-## Tools and Technologies
+## Two hosts, two roles
 
-- **Jenkins**: Enterprise-grade automation server
-- **GitHub Actions**: Integrated CI/CD in GitHub
-- **GitLab CI/CD**: Native CI/CD in GitLab
-- **CircleCI**: Cloud-native CI/CD platform
-- **ArgoCD**: GitOps for Kubernetes deployments
+The build host and the deployment host do different jobs, so they get different permissions:
 
-## Best Practices
+- **Build and Jenkins host:** a role that can build and push images.
+- **Deployment host:** \`AmazonEC2ContainerRegistryPullOnly\`. It can pull an image and run it. It cannot push one.
 
-1. **Fail Fast**: Run critical tests early in the pipeline
-2. **Parallelize Execution**: Run independent tests concurrently
-3. **Implement Security Scanning**: Check for vulnerabilities in dependencies
-4. **Use Infrastructure as Code**: Deploy infrastructure programmatically
-5. **Monitor Pipeline Health**: Track build success rates and deployment frequency
-6. **Automate Rollbacks**: Have automated rollback procedures for failed deployments
-7. **Track Metrics**: Monitor lead time, deployment frequency, and failure rate
+If the deployment host were compromised, its role could not be used to replace the images in the registry.
 
-## Security Considerations
+## Letting Jenkins do it
 
-- Use secrets management for credentials
-- Implement multi-factor authentication for deployments
-- Audit all production changes
-- Use signed commits to verify code authorship
-- Implement approval gates for production deployments
+Pushing by hand did not prove that Jenkins could. Jenkins runs as its own service account, so before running the pipeline I checked that this account had Docker, the role, and ECR access.
 
-## Conclusion
+The version is a build parameter, so a new release needs no change to the Jenkinsfile. It is validated before Docker builds anything:
 
-A mature CI/CD pipeline accelerates software delivery while maintaining high quality and security standards. Invest in building reliable automation early in your project lifecycle.
-    `,
+\`\`\`groovy
+if (!(imageTag ==~ /^[0-9]+\\.[0-9]+(\\.[0-9]+)?$/)) {
+    error "Invalid IMAGE_TAG: \${imageTag}. Use 1.0, 1.1, 1.2, etc."
+}
+\`\`\`
+
+I pushed 1.0 and 1.1 manually, ran 1.1 on the second host, and Jenkins built and pushed 1.2.
+
+## What the registry told me
+
+I turned on scan-on-push, so every image is checked when it arrives. The scan of 1.1 was not clean: **4 critical and 27 high** findings, plus 28 medium, 13 low and 5 undefined.
+
+That was useful to see. The application was a few lines of Java, but an image also carries everything underneath the application, and the scan covers all of it.
+
+A lifecycle policy keeps the latest 5 images and expires the rest, so old versions do not pile up.
+
+## What I took from it
+
+An error about missing credentials is usually a question about identity. Before adding a secret, check who the machine is supposed to be.
+
+The full case study, with the pipeline and scan output, is [here](/work/aws-ecr-java-delivery).
+`,
   },
   {
-    id: '3',
-    slug: 'kubernetes-deployment-strategies',
-    title: 'Kubernetes Deployment Strategies: Rolling Updates, Blue-Green, and Canary',
-    description: 'Master different deployment strategies to minimize downtime and risk in Kubernetes environments.',
-    excerpt: 'Choosing the right deployment strategy is crucial for maintaining application availability...',
-    author: 'Tarun Pradeep B',
-    date: '2024-08-05',
-    tags: ['kubernetes', 'deployment', 'devops', 'cloud-native', 'containerization'],
-    featured: false,
-    readingTime: 9,
+    id: "3",
+    slug: "refuse-unless-exactly-one-match",
+    title: "Exactly one match, or do nothing: safe stop and start for EC2",
+    description:
+      "Automating EC2 stop and start is easy. Being sure it never touches the wrong server is the real work. The rules I put in front of every action.",
+    excerpt: "Being sure automation never touches the wrong server is the real work.",
+    author: "Tarun Pradeep B",
+    date: "2026-12-23",
+    tags: ["Jenkins", "AWS", "Automation"],
+    readingTime: 2,
     content: `
-# Kubernetes Deployment Strategies
+I wrote a Jenkins pipeline that starts, stops or restarts the DEV, QA or PROD EC2 instance. You pick an environment and an action from two lists and press build. Nobody needs AWS console access to use it.
 
-Kubernetes offers multiple strategies to deploy applications with minimal disruption. Each strategy has tradeoffs in complexity, cost, and risk.
+The AWS commands were the simple part. The question that shaped the pipeline was: what happens if it picks the wrong instance?
 
-## Rolling Updates (Default)
+## Find by tag, not by ID
 
-Gradually replaces old pods with new ones while maintaining availability.
+Instance IDs hardcoded in a pipeline go stale when an instance is replaced. So each instance carries an \`Environment\` tag, and the pipeline looks up its target by that tag on every run.
 
-**Pros:**
-- Gradual rollout reduces blast radius
-- No additional resources required
-- Easy to understand and implement
+That creates a new risk. A tag can be missing, or copied to a second machine by mistake.
 
-**Cons:**
-- Slower deployment process
-- Multiple versions running simultaneously
+## Refuse when unsure
 
-## Blue-Green Deployments
+So the pipeline acts only when the lookup returns **exactly one** instance.
 
-Maintain two identical production environments, switching traffic between them.
+- No match: stop.
+- More than one match: stop.
+- An environment or action that is not on the list: stop.
 
-**Pros:**
-- Instant rollback capability
-- Full application verification before traffic switch
-- Zero downtime deployments
+Each of these ends the run before any start or stop command is sent. Choosing the first result from a list of two would work most of the time, and that is what makes it dangerous.
 
-**Cons:**
-- Requires double the resources
-- Database migration complexity
+## Report what really happened
 
-## Canary Deployments
+A stop command returns before the instance has stopped. Reading the state straight afterwards can show \`stopping\`, which says little about how it ended.
 
-Gradually route traffic to new version while monitoring metrics.
+The AWS CLI has waiters for this:
 
-**Pros:**
-- Low-risk introduction of new versions
-- Real user data for validation
-- Gradual rollback capability
+\`\`\`bash
+aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+\`\`\`
 
-**Cons:**
-- Complex monitoring and routing setup
-- Potential for inconsistent user experiences
+The pipeline records the state before it acts, waits for the instance to settle, and then prints a before and after summary. Each run leaves its own record in the Jenkins log.
 
-## Implementation Guide
+## No keys here either
 
-Each strategy can be implemented using Kubernetes Deployments, custom controllers, or service mesh technologies like Istio.
+The Jenkins controller uses an IAM role attached to its EC2 instance. There is no IAM user and no stored key, the same approach I describe in [the ECR write-up](/blog/ecr-without-access-keys).
 
-## Conclusion
+## What I took from it
 
-Select deployment strategies based on your risk tolerance, resource availability, and application characteristics.
-    `,
-  },
-  {
-    id: '4',
-    slug: 'cloud-security-zero-trust',
-    title: 'Implementing Zero-Trust Security in Cloud Environments',
-    description: 'A comprehensive guide to implementing zero-trust architecture for maximum cloud security.',
-    excerpt: 'Zero-trust security is no longer optional—it is essential for modern cloud architecture...',
-    author: 'Tarun Pradeep B',
-    date: '2024-07-30',
-    tags: ['security', 'cloud', 'zero-trust', 'architecture', 'compliance'],
-    featured: true,
-    readingTime: 12,
-    content: `
-# Implementing Zero-Trust Security in Cloud Environments
+For a script that can stop a production server, the most important feature is knowing when not to run. Failing and making someone look is better than guessing.
 
-Zero-trust architecture assumes no trust by default. Every access request requires verification regardless of network location.
-
-## Core Principles
-
-1. **Verify Explicitly**: Use all available data points for authentication and authorization
-2. **Least Privilege**: Grant minimum necessary access for specific tasks
-3. **Assume Breach**: Design systems assuming compromise will occur
-4. **Secure Every Layer**: Apply security controls at all levels
-5. **Continuous Monitoring**: Monitor and validate continuously
-
-## Implementation Components
-
-- Identity and Access Management (IAM)
-- Network Segmentation
-- Micro-segmentation
-- Endpoint Protection
-- Continuous Monitoring
-- Incident Response
-
-## AWS Zero-Trust Architecture
-
-AWS provides native services to implement zero-trust:
-- AWS Identity and Access Management (IAM)
-- AWS CloudTrail for audit logging
-- AWS VPC security groups and network ACLs
-- AWS Secrets Manager for credential rotation
-- AWS GuardDuty for threat detection
-
-## Challenges and Solutions
-
-**Challenge**: Complexity and operational overhead
-**Solution**: Implement gradually, automate where possible
-
-**Challenge**: Legacy system compatibility
-**Solution**: Use service mesh for transparent policy enforcement
-
-## Conclusion
-
-Zero-trust architecture significantly improves cloud security posture. Start with identity and access management, then progressively implement other components.
-    `,
-  },
-  {
-    id: '5',
-    slug: 'observability-monitoring-production',
-    title: 'Building Observable Systems: Metrics, Logs, and Traces',
-    description: 'Learn how to build observable systems that provide deep insights into application behavior.',
-    excerpt: 'Observability is the foundation of reliable production systems. Understanding system behavior requires comprehensive monitoring...',
-    author: 'Tarun Pradeep B',
-    date: '2024-07-25',
-    tags: ['observability', 'monitoring', 'logging', 'tracing', 'devops'],
-    featured: false,
-    readingTime: 11,
-    content: `
-# Building Observable Systems: Metrics, Logs, and Traces
-
-Modern applications require comprehensive observability—the ability to understand system behavior from external outputs without access to internal source code.
-
-## The Three Pillars of Observability
-
-### 1. Metrics
-Quantifiable measurements of system behavior over time.
-
-**Key Metrics:**
-- Request latency
-- Error rate
-- CPU usage
-- Memory usage
-- Disk I/O
-- Network throughput
-
-**Tools:** Prometheus, Grafana, CloudWatch, Datadog
-
-### 2. Logging
-Detailed records of events that occurred in the system.
-
-**Best Practices:**
-- Use structured logging (JSON format)
-- Include context information (request ID, user ID)
-- Log at appropriate levels (DEBUG, INFO, WARN, ERROR)
-- Centralize logs for analysis
-
-**Tools:** ELK Stack, Splunk, CloudWatch Logs, Loki
-
-### 3. Traces
-End-to-end request flows through distributed systems.
-
-**Benefits:**
-- Identify performance bottlenecks
-- Understand service dependencies
-- Debug complex failures
-- Visualize user workflows
-
-**Tools:** Jaeger, Zipkin, AWS X-Ray, Datadog APM
-
-## Building Observable Applications
-
-1. **Instrument Code**: Add observability to application code
-2. **Collect Data**: Send metrics, logs, and traces to central systems
-3. **Analyze Data**: Query and visualize data to understand behavior
-4. **Alert Intelligently**: Create alerts based on meaningful thresholds
-5. **Respond Quickly**: Use insights to investigate and resolve issues
-
-## Conclusion
-
-Observability enables faster troubleshooting and more reliable systems. Implement all three pillars for comprehensive visibility into your applications.
-    `,
-  },
-  {
-    id: '6',
-    slug: 'serverless-architecture-considerations',
-    title: 'Serverless Architecture: Benefits, Challenges, and Best Practices',
-    description: 'Comprehensive guide to designing and deploying serverless applications.',
-    excerpt: 'Serverless computing abstracts infrastructure management, but introduces new challenges...',
-    author: 'Tarun Pradeep B',
-    date: '2024-07-20',
-    tags: ['serverless', 'lambda', 'cloud', 'architecture', 'aws'],
-    featured: false,
-    readingTime: 9,
-    content: `
-# Serverless Architecture: Benefits, Challenges, and Best Practices
-
-Serverless computing enables developers to focus on code without managing infrastructure. AWS Lambda, Google Cloud Functions, and Azure Functions abstract away server management.
-
-## Key Benefits
-
-- **Cost Efficiency**: Pay only for execution time
-- **Auto-scaling**: Automatic scaling based on demand
-- **Reduced Complexity**: No server management overhead
-- **Faster Time to Market**: Focus on application logic
-
-## Common Challenges
-
-**Cold Starts**: Initial latency when functions are invoked after inactivity
-
-**Timeouts**: Functions have maximum execution time limits (usually 15 minutes)
-
-**State Management**: Stateless functions complicate some application patterns
-
-**Monitoring and Debugging**: Distributed nature makes troubleshooting complex
-
-## Best Practices
-
-1. **Keep Functions Small**: Single responsibility principle
-2. **Optimize Cold Starts**: Use lightweight dependencies
-3. **Implement Caching**: Reuse connections and database connections
-4. **Use Managed Services**: Leverage databases, queues, etc.
-5. **Error Handling**: Implement comprehensive error handling
-6. **Security**: Use least privilege for IAM roles
-7. **Monitoring**: Implement detailed logging and monitoring
-
-## When to Use Serverless
-
-Ideal for:
-- Event-driven workloads
-- APIs with variable traffic
-- Background processing
-- Data pipelines
-
-Not ideal for:
-- Long-running processes
-- Consistent high-volume traffic
-- Complex state management
-
-## Conclusion
-
-Serverless is a powerful paradigm for specific workload types. Evaluate your requirements carefully before adopting serverless architecture.
-    `,
+The case study also covers the second half of this work, routing Docker and Maven stages to separate build agents: [read it here](/work/jenkins-ec2-control-multi-agent).
+`,
   },
 ];

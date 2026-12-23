@@ -227,32 +227,7 @@ export function InfrastructureObservatory() {
             </g>
           );
         })}
-
-        <g
-          fill="#8c919a"
-          fontFamily="var(--font-mono)"
-          fontSize="8"
-          letterSpacing="1.7"
-        >
-          <text x="88" y="112">
-            REGION / CHENNAI
-          </text>
-          <text x="88" y="128">
-            MODE / INFRASTRUCTURE
-          </text>
-          <text x="612" y="598" textAnchor="end">
-            AWS · AZURE · LINUX
-          </text>
-          <text x="612" y="614" textAnchor="end">
-            DOCKER · JENKINS
-          </text>
-        </g>
       </svg>
-
-      <div className="absolute left-[9%] top-1/2 flex -translate-y-1/2 -rotate-90 items-center gap-3 font-mono text-[8px] uppercase tracking-[0.28em] text-white/35">
-        <span className="h-px w-10 bg-[var(--color-signal-lime)]" /> Live system
-        map
-      </div>
     </figure>
   );
 }

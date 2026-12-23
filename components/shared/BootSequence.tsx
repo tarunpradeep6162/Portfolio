@@ -76,12 +76,12 @@ export function BootSequence() {
       <div className="cold-bar cold-bar-bottom" />
 
       <div className="cold-visor">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/rc01/face-holo.webp" alt="" className="cold-face" />
+        {/* A CSS background, so visitors who skip the cold open never download it. */}
+        <div className="cold-face" />
         <div className="cold-scan" />
       </div>
       <div className="cold-line" />
-      <p className="cold-readout font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--color-signal-lime)]">
+      <p className="cold-readout font-mono text-[11px] uppercase tracking-[0.3em] text-[var(--color-signal-lime)]">
         RC-01 · identity verified · operator online
       </p>
 
@@ -91,12 +91,12 @@ export function BootSequence() {
           <span className="cold-title-word">{first}</span>{" "}
           <span className="cold-title-word text-[var(--color-signal-lime)]">{rest.join(" ")}</span>
         </p>
-        <p className="cold-subtitle mt-6 font-mono text-[10px] uppercase tracking-[0.34em] text-[var(--color-telemetry-steel)]">
+        <p className="cold-subtitle mt-6 font-mono text-[11px] uppercase tracking-[0.34em] text-[var(--color-telemetry-steel)]">
           Reliability, engineered · a portfolio in motion
         </p>
       </div>
 
-      <p className="cold-skip font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--color-telemetry-steel)]">
+      <p className="cold-skip font-mono text-[11px] uppercase tracking-[0.24em] text-[var(--color-telemetry-steel)]">
         Press any key to skip
       </p>
     </div>

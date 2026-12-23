@@ -63,7 +63,7 @@ export default async function BlogPostPage(props: PageProps<"/blog/[slug]">) {
         <Container>
           <Link
             href="/blog"
-            className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)] transition-colors hover:text-[var(--color-signal-lime)]"
+            className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)] transition-colors hover:text-[var(--color-signal-lime)]"
           >
             <ArrowLeft size={13} aria-hidden /> Field notes
           </Link>
@@ -76,7 +76,7 @@ export default async function BlogPostPage(props: PageProps<"/blog/[slug]">) {
               {post.title}
             </SplitReveal>
             <p className="mt-6 max-w-[60ch] text-lead leading-8 text-[var(--ink-muted)]">{post.description}</p>
-            <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)]">
+            <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)]">
               <time dateTime={post.date}>{date}</time>
               <span>{post.readingTime} min read</span>
               <span>{post.author}</span>
@@ -86,7 +86,7 @@ export default async function BlogPostPage(props: PageProps<"/blog/[slug]">) {
       </header>
 
       <div data-field="manual" className="manual-grid bg-[var(--surface)] text-[var(--ink)]">
-        <Container className="grid gap-12 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-20 lg:py-24">
+        <Container className="grid grid-cols-[minmax(0,1fr)] gap-12 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-20 lg:py-24">
           <div className="max-w-[68ch]">
             <ArticleBody blocks={blocks} />
             <div className="mt-14 flex flex-wrap gap-2 border-t border-[var(--line)] pt-8">
@@ -94,7 +94,7 @@ export default async function BlogPostPage(props: PageProps<"/blog/[slug]">) {
                 <Link
                   key={tag}
                   href={`/blog?tag=${encodeURIComponent(tag)}`}
-                  className="border border-[var(--line)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:border-[var(--accent-secondary)] hover:text-[var(--ink)]"
+                  className="border border-[var(--line)] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:border-[var(--accent-secondary)] hover:text-[var(--ink)]"
                 >
                   {tag}
                 </Link>
@@ -111,11 +111,11 @@ export default async function BlogPostPage(props: PageProps<"/blog/[slug]">) {
 
       <section className="control-grid border-t border-white/10 bg-[var(--color-control-black)] py-16 sm:py-20">
         <Container>
-          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--color-telemetry-steel)]">Keep reading</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--color-telemetry-steel)]">Keep reading</p>
           <div className="mt-6 grid gap-px border border-white/10 bg-white/10 sm:grid-cols-2">
             {related.map((p) => (
               <Link key={p.slug} href={`/blog/${p.slug}`} className="group bg-[var(--color-control-black)] p-6 transition-colors hover:bg-white/[0.03] sm:p-8">
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)]">{p.readingTime} min read</span>
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)]">{p.readingTime} min read</span>
                 <span className="mt-3 flex items-start justify-between gap-6 font-display text-xl font-semibold leading-tight tracking-[-0.03em] text-[var(--color-cloud-linen)] group-hover:text-[var(--color-signal-lime)]">
                   {p.title}
                   <ArrowUpRight size={18} aria-hidden className="shrink-0 transition-transform group-hover:rotate-45" />
@@ -124,7 +124,7 @@ export default async function BlogPostPage(props: PageProps<"/blog/[slug]">) {
             ))}
           </div>
           <div className="mt-10 flex flex-wrap items-center gap-3">
-            <Button href="/work">See these ideas in the case studies</Button>
+            <Button href="/work">See the case studies</Button>
             <Button href={`mailto:${site.email}`} variant="secondary">
               Discuss this with Tarun
             </Button>

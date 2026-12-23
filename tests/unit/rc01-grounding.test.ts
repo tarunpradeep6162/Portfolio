@@ -41,8 +41,8 @@ describe("RC-01 knowledge base", () => {
     expect(kb).not.toMatch(/undefined|\[object Object\]/);
   });
 
-  it("frames blog posts as articles, not production experience", () => {
-    expect(kb).toMatch(/not claims of specific production work/);
+  it("frames blog posts as articles, not client production experience", () => {
+    expect(kb).toMatch(/not claims of client production work/);
   });
 });
 

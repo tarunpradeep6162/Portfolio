@@ -38,7 +38,7 @@ export function ProofMode({ project }: { project: FlagshipProject }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]"
+        className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]"
       >
         <ChevronDown
           size={13}
@@ -51,7 +51,7 @@ export function ProofMode({ project }: { project: FlagshipProject }) {
       {open && (
         <div id={panelId} className="mt-5 grid gap-8 sm:grid-cols-3">
           <section>
-            <h3 className="font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--color-signal-lime)]">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-signal-lime)]">
               Verified evidence
             </h3>
             <ul className="mt-3 space-y-2 text-xs leading-5 text-[var(--ink-muted)]">
@@ -60,7 +60,7 @@ export function ProofMode({ project }: { project: FlagshipProject }) {
               ))}
             </ul>
             {project.links.length > 0 && (
-              <div className="mt-4 flex flex-col gap-2 font-mono text-[10px] uppercase tracking-[0.08em]">
+              <div className="mt-4 flex flex-col gap-2 font-mono text-[11px] uppercase tracking-[0.08em]">
                 {project.links.map((link) => (
                   <ExternalLink key={link.href} href={link.href}>
                     {link.label}
@@ -71,7 +71,7 @@ export function ProofMode({ project }: { project: FlagshipProject }) {
           </section>
 
           <section>
-            <h3 className="font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--accent-secondary)]">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-secondary)]">
               Engineering explanation
             </h3>
             <ul className="mt-3 space-y-2 text-xs leading-5 text-[var(--ink-muted)]">
@@ -85,7 +85,7 @@ export function ProofMode({ project }: { project: FlagshipProject }) {
           </section>
 
           <section>
-            <h3 className="font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
               Known limitations
             </h3>
             {missing.length > 0 ? (

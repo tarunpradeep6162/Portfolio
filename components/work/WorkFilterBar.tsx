@@ -43,7 +43,7 @@ export function WorkFilterBar({ projects }: { projects: Project[] }) {
               aria-pressed={active === category}
               onClick={() => setActive(category)}
               className={cn(
-                "min-h-11 border-b font-mono text-[10px] font-bold uppercase tracking-[0.1em] transition-colors",
+                "min-h-11 border-b font-mono text-[11px] font-bold uppercase tracking-[0.1em] transition-colors",
                 active === category
                   ? "border-[var(--accent)] text-[var(--accent)]"
                   : "border-transparent text-[var(--ink-muted)] hover:border-[var(--ink-muted)] hover:text-[var(--ink)]",
@@ -55,7 +55,7 @@ export function WorkFilterBar({ projects }: { projects: Project[] }) {
         </div>
         <p
           aria-live="polite"
-          className="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-muted)]"
+          className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]"
         >
           {String(filtered.length).padStart(2, "0")} records visible
         </p>
@@ -70,7 +70,7 @@ export function WorkFilterBar({ projects }: { projects: Project[] }) {
             >
               Case studies
             </h2>
-            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
               Long-form / verified
             </p>
           </div>

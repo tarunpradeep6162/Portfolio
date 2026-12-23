@@ -45,7 +45,7 @@ export function MobileNav() {
           aria-label="Mobile"
           className="absolute inset-x-0 top-full min-h-[calc(100svh-4.5rem)] border-t border-white/10 bg-[var(--color-control-black)] px-4 py-8"
         >
-          <p className="mb-8 font-mono text-[9px] uppercase tracking-[0.22em] text-[var(--color-telemetry-steel)]">
+          <p className="mb-8 font-mono text-[11px] uppercase tracking-[0.22em] text-[var(--color-telemetry-steel)]">
             Navigate the system
           </p>
           <ul className="flex flex-col">
@@ -69,7 +69,7 @@ export function MobileNav() {
                     <span>{link.label}</span>
                     <span
                       aria-hidden
-                      className="font-mono text-[10px] text-[var(--color-signal-lime)]"
+                      className="font-mono text-[11px] text-[var(--color-signal-lime)]"
                     >
                       0{index + 1}
                     </span>

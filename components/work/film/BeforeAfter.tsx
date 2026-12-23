@@ -18,7 +18,7 @@ export function BeforeAfter({ before, after }: { before: string; after: string }
       </figcaption>
       <div aria-hidden className="relative min-h-[15rem] sm:min-h-[12rem]">
         <div className="absolute inset-0 p-6 sm:p-8">
-          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-signal-coral)]">Before</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--color-signal-coral)]">Before</p>
           <p className="mt-3 max-w-[40ch] font-display text-lg leading-snug tracking-[-0.02em] text-[var(--color-telemetry-steel)] sm:text-xl">
             {before}
           </p>
@@ -28,12 +28,12 @@ export function BeforeAfter({ before, after }: { before: string; after: string }
           style={{ clipPath: `inset(0 0 0 ${split}%)` }}
         >
           <div className="flex h-full flex-col items-end text-right">
-            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-signal-lime)]">After</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--color-signal-lime)]">After</p>
             <p className="mt-3 max-w-[40ch] font-display text-lg leading-snug tracking-[-0.02em] sm:text-xl">{after}</p>
           </div>
         </div>
         <div className="pointer-events-none absolute inset-y-0 w-px bg-[var(--color-signal-lime)] shadow-[0_0_14px_var(--color-signal-lime)]" style={{ left: `${split}%` }}>
-          <span className="absolute left-1/2 top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--color-signal-lime)] bg-[var(--color-control-black)] font-mono text-[10px] text-[var(--color-signal-lime)]">
+          <span className="absolute left-1/2 top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--color-signal-lime)] bg-[var(--color-control-black)] font-mono text-[11px] text-[var(--color-signal-lime)]">
             ⇆
           </span>
         </div>

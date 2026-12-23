@@ -116,7 +116,7 @@ export function buildKnowledgeBase(): string {
   }
 
   section(
-    "Blog articles (general engineering explainers written for the site - topics Tarun writes about, not claims of specific production work)",
+    "Blog articles (write-ups of the learning and portfolio projects above, not claims of client production work)",
     "/blog",
   );
   for (const post of blogPosts) {

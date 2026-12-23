@@ -30,7 +30,7 @@ export default function ResumePage() {
           />
           <div className="relative grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
             <div>
-              <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--color-signal-lime)]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--color-signal-lime)]">
                 Web résumé / current record
               </p>
               <h1 className="mt-5 font-display text-[clamp(2.8rem,2rem+4vw,6.25rem)] font-semibold uppercase leading-[0.82] tracking-[-0.075em]">
@@ -42,7 +42,7 @@ export default function ResumePage() {
                 {hero.eyebrow}
               </p>
             </div>
-            <ul className="space-y-3 font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--color-telemetry-steel)]">
+            <ul className="space-y-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-telemetry-steel)]">
               <li>{site.location}</li>
               <li>
                 <a
@@ -83,7 +83,7 @@ export default function ResumePage() {
                 <Button href={resumeFile.value.href} download={resumeFile.value.filename}>
                   <Download size={15} aria-hidden /> Download résumé (PDF)
                 </Button>
-                <p className="mt-4 font-mono text-[9px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
+                <p className="mt-4 font-mono text-[11px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
                   2 pages · A4 · generated from this page&apos;s content
                 </p>
               </div>
@@ -92,14 +92,14 @@ export default function ResumePage() {
                 <Button href={`mailto:${site.email}?subject=Résumé request`}>
                   Request a PDF by email
                 </Button>
-                <p className="mt-4 font-mono text-[9px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
+                <p className="mt-4 font-mono text-[11px] uppercase leading-5 tracking-[0.08em] text-[var(--ink-muted)]">
                   No PDF export yet — this page is the complete current record.
                 </p>
               </div>
             )}
 
             <section className="mt-12">
-              <h2 className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
                 Skills matrix
               </h2>
               <dl className="mt-5 space-y-7">
@@ -117,7 +117,7 @@ export default function ResumePage() {
             </section>
 
             <section className="mt-12 border-t border-[var(--line)] pt-8">
-              <h2 className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
                 Education
               </h2>
               <ul className="mt-5 space-y-6">
@@ -126,7 +126,7 @@ export default function ResumePage() {
                     <p className="font-display text-sm font-semibold leading-tight">
                       {entry.credential}
                     </p>
-                    <p className="mt-2 font-mono text-[9px] leading-5 text-[var(--ink-muted)]">
+                    <p className="mt-2 font-mono text-[11px] leading-5 text-[var(--ink-muted)]">
                       {entry.institution}
                       <br />
                       {entry.date}
@@ -139,7 +139,7 @@ export default function ResumePage() {
 
           <div className="p-6 sm:p-10 lg:p-12">
             <section>
-              <h2 className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
                 Experience
               </h2>
               <div className="mt-6">
@@ -148,7 +148,7 @@ export default function ResumePage() {
             </section>
 
             <section className="mt-14 border-t border-[var(--line)] pt-10">
-              <h2 className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
                 Certifications and training
               </h2>
               <div className="mt-6">

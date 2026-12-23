@@ -24,7 +24,7 @@ export function CopyEmailButton({ email }: { email: string }) {
         type="button"
         onClick={handleCopy}
         className={cn(
-          "inline-flex min-h-12 max-w-full items-center gap-2 border px-4 font-mono text-[10px] uppercase tracking-[0.08em] transition-all duration-300",
+          "inline-flex min-h-12 max-w-full items-center gap-2 border px-4 font-mono text-[11px] uppercase tracking-[0.08em] transition-all duration-300",
           copied
             ? "border-[var(--accent)] text-[var(--accent)]"
             : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)]",

@@ -789,17 +789,17 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
           <p className="font-display text-sm font-bold uppercase tracking-[0.08em] text-[var(--color-cloud-linen)]">
             RC-01
           </p>
-          <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)]">
             Reliability Companion / Interactive Systems Guide
           </p>
-          <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--color-packet-blue)]">
+          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--color-packet-blue)]">
             {pathname === "/" && activeSection
               ? `Observing · ${SECTION_LABELS[activeSection] ?? activeSection}`
               : `Route · ${pathname}`}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="rounded border border-white/10 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--color-signal-lime)]">
+          <span className="rounded border border-white/10 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-signal-lime)]">
             {companionState}
           </span>
           <button
@@ -845,7 +845,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
       </div>
 
       {minimised && (
-        <p className="p-4 pt-0 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--color-telemetry-steel)] lg:pt-4">
+        <p className="p-4 pt-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--color-telemetry-steel)] lg:pt-4">
           Minimised — select Restore to reopen.
         </p>
       )}
@@ -878,7 +878,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
           <div className="flex h-full flex-col items-center justify-center gap-2">
             <CompanionPortrait variant={portraitVariant} className="h-32 w-32" />
             {canvasTooSlow && !preferences.lowPowerMode && (
-              <p className="px-3 text-center font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--color-telemetry-steel)]">
+              <p className="px-3 text-center font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-telemetry-steel)]">
                 Lightweight portrait — the 3D model was slowing this device.{" "}
                 <button
                   type="button"
@@ -907,14 +907,14 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
           type="button"
           onClick={openChat}
           aria-pressed={subpanel === "chat"}
-          className="flex items-center gap-1.5 rounded border border-[var(--color-signal-lime)]/50 bg-[var(--color-signal-lime)]/10 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)]/20"
+          className="flex items-center gap-1.5 rounded border border-[var(--color-signal-lime)]/50 bg-[var(--color-signal-lime)]/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)]/20"
         >
           <MessageSquare size={13} aria-hidden /> Chat
         </button>
         <button
           type="button"
           onClick={handleSpeak}
-          className="flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
+          className="flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
         >
           <Mic size={13} aria-hidden /> Speak
         </button>
@@ -1000,7 +1000,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
             setMobileExpanded(true); // Tours need the room - move straight to expanded on mobile.
           }}
           aria-pressed={subpanel === "tours"}
-          className="flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
+          className="flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
         >
           <Compass size={13} aria-hidden /> Tours
         </button>
@@ -1011,21 +1011,21 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
             setMobileExpanded(true);
           }}
           aria-pressed={subpanel === "console"}
-          className="flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
+          className="flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
         >
           <TerminalSquare size={13} aria-hidden /> Console
         </button>
       </div>
 
       {!speech.supported && (
-        <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--color-telemetry-steel)]">
+        <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-telemetry-steel)]">
           Voice synthesis unavailable in this browser — captions continue below.
         </p>
       )}
 
       {preferences.captionsOn && currentScript && (
         <div className="mt-3 rounded-lg border border-white/10 bg-black/30 p-3">
-          <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--color-packet-blue)]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-packet-blue)]">
             {currentScript.title}
           </p>
           <p aria-live="polite" className="sr-only">
@@ -1051,7 +1051,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
 
       {activeTour && activeStep && (
         <div className="mt-3 flex items-center justify-between rounded-lg border border-white/10 bg-black/20 p-2.5">
-          <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--color-telemetry-steel)]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--color-telemetry-steel)]">
             {activeTour.label} — step {tourStepIndex + 1} / {activeTour.steps.length}
           </p>
           <div className="flex gap-1.5">
@@ -1059,7 +1059,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
               type="button"
               onClick={() => advanceTour(-1)}
               disabled={tourStepIndex === 0}
-              className="rounded border border-white/15 px-2 py-1 text-[10px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] disabled:opacity-30"
+              className="rounded border border-white/15 px-2 py-1 text-[11px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] disabled:opacity-30"
             >
               Prev
             </button>
@@ -1067,14 +1067,14 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
               type="button"
               onClick={() => advanceTour(1)}
               disabled={tourStepIndex === activeTour.steps.length - 1}
-              className="rounded border border-white/15 px-2 py-1 text-[10px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] disabled:opacity-30"
+              className="rounded border border-white/15 px-2 py-1 text-[11px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] disabled:opacity-30"
             >
               Next
             </button>
             <button
               type="button"
               onClick={exitTour}
-              className="rounded border border-white/15 px-2 py-1 text-[10px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-coral)]"
+              className="rounded border border-white/15 px-2 py-1 text-[11px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-coral)]"
             >
               Exit
             </button>
@@ -1085,7 +1085,7 @@ export function CompanionExperience({ onDeactivate }: CompanionExperienceProps) 
         <button
           type="button"
           onClick={() => confirmNavigate(activeStep.suggestedRoute!.href)}
-          className="mt-2 w-full rounded border border-[var(--color-signal-lime)]/40 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)]/10"
+          className="mt-2 w-full rounded border border-[var(--color-signal-lime)]/40 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)]/10"
         >
           {activeStep.suggestedRoute.label} →
         </button>

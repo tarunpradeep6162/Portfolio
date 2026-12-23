@@ -34,7 +34,7 @@ async function fontFace(family: string, file: string) {
 
 async function main() {
   const fonts = [
-    await fontFace("Syne", "@fontsource-variable/syne/files/syne-latin-wght-normal.woff2"),
+    await fontFace("Cormorant", "@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2"),
     await fontFace("Manrope", "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2"),
   ].join("\n");
 
@@ -49,10 +49,10 @@ ${fonts}
 body { margin: 0; font-family: Manrope, Arial, sans-serif; font-size: 9.1pt; line-height: 1.4; color: #161b21; }
 a { color: inherit; text-decoration: none; }
 header { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; padding-bottom: 10px; border-bottom: 2.2px solid #161b21; }
-h1 { font-family: Syne, Arial, sans-serif; font-size: 22pt; white-space: nowrap; line-height: 0.95; letter-spacing: -0.03em; margin: 0; text-transform: uppercase; }
+h1 { font-family: Cormorant, Georgia, serif; font-weight: 500; font-size: 28pt; white-space: nowrap; line-height: 0.95; letter-spacing: 0; margin: 0; text-transform: uppercase; }
 .role { margin-top: 5px; font-size: 10.5pt; font-weight: 700; color: #3e5a00; letter-spacing: 0.02em; }
 .contact { text-align: right; font-size: 8.2pt; line-height: 1.55; color: #39424c; white-space: nowrap; }
-h2 { font-family: Syne, Arial, sans-serif; font-size: 9.6pt; letter-spacing: 0.14em; text-transform: uppercase; margin: 11px 0 5px; padding-bottom: 3px; border-bottom: 1px solid #c9ced3; color: #161b21; }
+h2 { font-family: Manrope, Arial, sans-serif; font-weight: 700; font-size: 8.6pt; letter-spacing: 0.14em; text-transform: uppercase; margin: 11px 0 5px; padding-bottom: 3px; border-bottom: 1px solid #c9ced3; color: #161b21; }
 p { margin: 0; }
 .summary { color: #2a323b; }
 .skills { display: grid; grid-template-columns: 9.5em 1fr; gap: 2px 10px; }

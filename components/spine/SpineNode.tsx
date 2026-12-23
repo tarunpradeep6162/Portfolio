@@ -29,7 +29,7 @@ export function SpineNode({
         <span
           aria-hidden
           className={cn(
-            "run-chip absolute right-14 top-1/2 -translate-y-1/2 font-mono text-[8px] uppercase tracking-[0.16em] sm:right-16",
+            "run-chip absolute right-14 top-1/2 -translate-y-1/2 font-mono text-[11px] uppercase tracking-[0.16em] sm:right-16",
             runState === "alert" ? "text-[var(--color-signal-coral)]" : "text-[var(--color-signal-lime)]",
           )}
         >
@@ -46,7 +46,7 @@ export function SpineNode({
         onClick={() => setExpanded((value) => !value)}
         className="grid w-full grid-cols-[3rem_1fr_auto] items-center gap-3 py-5 text-left sm:grid-cols-[4.5rem_1fr_auto] sm:py-6"
       >
-        <span className="font-mono text-[10px] tracking-[0.18em] text-[var(--ink-muted)]">
+        <span className="font-mono text-[11px] tracking-[0.18em] text-[var(--ink-muted)]">
           {String(index + 1).padStart(2, "0")}
         </span>
         <span>
@@ -60,7 +60,7 @@ export function SpineNode({
           >
             {stage.label}
           </span>
-          <span className="mt-1 block font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+          <span className="mt-1 block font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
             {proofCount} {proofCount === 1 ? "case study" : "case studies"}{" "}
             mapped
           </span>

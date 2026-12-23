@@ -28,7 +28,7 @@ export function ArticleToc({ entries }: { entries: TocEntry[] }) {
 
   return (
     <nav aria-label="On this page" className="border-t border-[var(--line)] pt-5">
-      <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]">On this page</p>
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]">On this page</p>
       <ol className="mt-4 space-y-2.5">
         {entries.map((entry) => (
           <li key={entry.id} className={entry.level === 3 ? "pl-4" : undefined}>

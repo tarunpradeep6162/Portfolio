@@ -46,7 +46,7 @@ export function ChapterRail({ chapters }: { chapters: { id: string; number: stri
 
   return (
     <nav aria-label="Chapters" className="mt-8 border-t border-[var(--line)] pt-5">
-      <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]">Chapters</p>
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]">Chapters</p>
       <div className="relative mt-4 pl-4">
         <span aria-hidden className="absolute left-0 top-0 h-full w-px bg-[var(--line)]" />
         <span
@@ -61,7 +61,7 @@ export function ChapterRail({ chapters }: { chapters: { id: string; number: stri
                 href={`#${c.id}`}
                 aria-current={active === c.id ? "location" : undefined}
                 className={cn(
-                  "flex gap-3 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
+                  "flex gap-3 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors",
                   active === c.id ? "text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]",
                 )}
               >

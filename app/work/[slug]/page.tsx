@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
@@ -66,7 +67,7 @@ function Chapter({
       id={`chapter-${number}`}
       data-chapter
       className="scroll-mt-28 grid gap-4 border-t border-[var(--line)] py-10 sm:grid-cols-[4rem_1fr] sm:gap-8 sm:py-14">
-      <span className="font-mono text-[9px] tracking-[0.16em] text-[var(--accent-secondary)]">
+      <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--accent-secondary)]">
         {number}
       </span>
       <div>
@@ -99,7 +100,7 @@ export default async function CaseStudyPage(props: PageProps<"/work/[slug]">) {
         <Container>
           <Link
             href="/work"
-            className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)] transition-colors hover:text-[var(--color-signal-lime)]"
+            className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)] transition-colors hover:text-[var(--color-signal-lime)]"
           >
             <ArrowLeft size={13} aria-hidden /> Work index
           </Link>
@@ -114,7 +115,7 @@ export default async function CaseStudyPage(props: PageProps<"/work/[slug]">) {
               <p className="mt-6 max-w-[54ch] text-lead leading-8 text-[var(--ink-muted)]">
                 {project.summary}
               </p>
-              <p className="mt-7 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--accent)]">
+              <p className="mt-7 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
                 {project.categories.join(" / ")}
               </p>
               <CountUpStats
@@ -134,10 +135,13 @@ export default async function CaseStudyPage(props: PageProps<"/work/[slug]">) {
 
             <CaseStudyCover>
               {project.screenshot.status === "ready" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <Image
                   src={project.screenshot.value.src}
                   alt={project.screenshot.value.alt}
+                  width={1600}
+                  height={933}
+                  sizes="(min-width: 1024px) 60vw, 100vw"
+                  loading="eager"
                   className="aspect-[12/7] w-full bg-[var(--color-control-black)] object-contain p-3 sm:p-5"
                 />
               ) : (
@@ -159,12 +163,12 @@ export default async function CaseStudyPage(props: PageProps<"/work/[slug]">) {
         <Container className="grid gap-12 py-16 sm:py-20 lg:grid-cols-[0.36fr_0.64fr] lg:gap-20 lg:py-28">
           <aside>
             <div className="border-t border-[var(--line)] pt-5 lg:sticky lg:top-28">
-              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent-secondary)]">
                 Project record
               </p>
               <dl className="mt-6 space-y-6">
                 <div>
-                  <dt className="font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                  <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
                     Responsibility
                   </dt>
                   <dd className="mt-2 text-sm leading-6 text-[var(--ink)]">
@@ -172,7 +176,7 @@ export default async function CaseStudyPage(props: PageProps<"/work/[slug]">) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                  <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
                     Stack
                   </dt>
                   <dd className="mt-2 text-sm leading-6 text-[var(--ink)]">
@@ -180,10 +184,10 @@ export default async function CaseStudyPage(props: PageProps<"/work/[slug]">) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                  <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
                     Protocol mapping
                   </dt>
-                  <dd className="mt-2 font-mono text-[10px] uppercase leading-5 tracking-[0.08em] text-[var(--accent-secondary)]">
+                  <dd className="mt-2 font-mono text-[11px] uppercase leading-5 tracking-[0.08em] text-[var(--accent-secondary)]">
                     {project.spineStages.join(" → ")}
                   </dd>
                 </div>
@@ -206,7 +210,7 @@ export default async function CaseStudyPage(props: PageProps<"/work/[slug]">) {
 
             <Chapter number="02" title="The architecture">
               {project.screenshot.status !== "ready" && (
-                <p className="mb-6 max-w-[64ch] font-mono text-[9px] uppercase leading-5 tracking-[0.08em]">
+                <p className="mb-6 max-w-[64ch] font-mono text-[11px] uppercase leading-5 tracking-[0.08em]">
                   {COVER_ART_LEGEND[variant]}
                 </p>
               )}
@@ -222,7 +226,7 @@ export default async function CaseStudyPage(props: PageProps<"/work/[slug]">) {
                     key={decision}
                     className="grid grid-cols-[2.5rem_1fr] gap-3 border-b border-[var(--line)] py-4"
                   >
-                    <span className="font-mono text-[9px] text-[var(--accent-secondary)]">
+                    <span className="font-mono text-[11px] text-[var(--accent-secondary)]">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <span>{decision}</span>
@@ -240,7 +244,7 @@ export default async function CaseStudyPage(props: PageProps<"/work/[slug]">) {
                 {project.outcome}
               </p>
               {project.links.length > 0 && (
-                <div className="mt-8 flex flex-wrap gap-5 font-mono text-[10px] uppercase tracking-[0.1em]">
+                <div className="mt-8 flex flex-wrap gap-5 font-mono text-[11px] uppercase tracking-[0.1em]">
                   {project.links.map((link) => (
                     <ExternalLink key={link.href} href={link.href}>
                       {link.label}
@@ -264,7 +268,7 @@ export default async function CaseStudyPage(props: PageProps<"/work/[slug]">) {
       <section className="border-t border-white/10 bg-[var(--color-control-black)] py-16 sm:py-20">
         <Container className="grid gap-8 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--color-telemetry-steel)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--color-telemetry-steel)]">
               Next system
             </p>
             <h2 className="mt-4 max-w-[22ch] font-display text-heading font-semibold leading-tight tracking-[-0.045em] text-[var(--color-cloud-linen)]">

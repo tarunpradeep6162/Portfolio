@@ -90,7 +90,7 @@ export function AtlasDiagram({
           );
         })}
       </ol>
-      <figcaption className="mt-3 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+      <figcaption className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
         {nodes.length} verified architecture node{nodes.length === 1 ? "" : "s"} · select one to inspect
       </figcaption>
     </figure>

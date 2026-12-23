@@ -117,7 +117,7 @@ export function GitHubStatsCard() {
             <div className="relative">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-muted)] transition-colors group-hover:text-[var(--accent)]">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)] transition-colors group-hover:text-[var(--accent)]">
                     {stat.label}
                   </p>
                   <p className="mt-2 font-display text-2xl font-bold text-[var(--ink)] sm:text-3xl">

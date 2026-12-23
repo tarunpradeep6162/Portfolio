@@ -43,7 +43,7 @@ function Inline({ segments }: { segments: RichSegment[] }) {
                   key={index}
                   href={segment.href}
                   download
-                  className="mx-0.5 inline-flex items-center rounded border border-[var(--color-signal-lime)]/50 px-1.5 py-px font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-signal-lime)]"
+                  className="mx-0.5 inline-flex items-center rounded border border-[var(--color-signal-lime)]/50 px-1.5 py-px font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-signal-lime)]"
                 >
                   {segment.label} ↓
                 </a>
@@ -53,7 +53,7 @@ function Inline({ segments }: { segments: RichSegment[] }) {
               <Link
                 key={index}
                 href={segment.href}
-                className="mx-0.5 inline-flex items-center rounded border border-[var(--color-packet-blue)]/40 px-1.5 py-px font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--color-packet-blue)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-signal-lime)]"
+                className="mx-0.5 inline-flex items-center rounded border border-[var(--color-packet-blue)]/40 px-1.5 py-px font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--color-packet-blue)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-signal-lime)]"
               >
                 {segment.label}
               </Link>
@@ -97,7 +97,7 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
   return (
     <div className="overflow-hidden rounded-md border border-white/10 bg-black/60">
       <div className="flex items-center justify-between border-b border-white/10 px-2 py-1">
-        <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--color-telemetry-steel)]">
+        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--color-telemetry-steel)]">
           {language || "code"}
         </span>
         <button
@@ -109,7 +109,7 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
             });
           }}
           aria-label={copied ? "Copied" : "Copy code"}
-          className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--color-telemetry-steel)] hover:text-[var(--color-signal-lime)]"
+          className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-telemetry-steel)] hover:text-[var(--color-signal-lime)]"
         >
           {copied ? <Check size={11} aria-hidden /> : <Copy size={11} aria-hidden />}
           {copied ? "Copied" : "Copy"}
@@ -227,7 +227,7 @@ export function CompanionChat({
   if (availability === "offline") {
     return (
       <div className="border-t border-white/10 pt-3">
-        <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--color-telemetry-steel)]">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--color-telemetry-steel)]">
           Chat with RC-01
         </p>
         <p className="mt-2 text-[12px] leading-5 text-[var(--color-telemetry-steel)]">
@@ -236,7 +236,7 @@ export function CompanionChat({
         <button
           type="button"
           onClick={onOpenConsole}
-          className="mt-2 flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
+          className="mt-2 flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-cloud-linen)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]"
         >
           <TerminalSquare size={13} aria-hidden /> Open console
         </button>
@@ -247,7 +247,7 @@ export function CompanionChat({
   return (
     <div className="border-t border-white/10 pt-3">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--color-telemetry-steel)]">
+        <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--color-telemetry-steel)]">
           <span
             className={cn(
               "h-1.5 w-1.5 rounded-full",
@@ -259,7 +259,7 @@ export function CompanionChat({
         <button
           type="button"
           onClick={onClose}
-          className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)] hover:text-[var(--color-signal-lime)]"
+          className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-telemetry-steel)] hover:text-[var(--color-signal-lime)]"
         >
           Close
         </button>
@@ -312,7 +312,7 @@ export function CompanionChat({
                 {message.actionNotes.map((note, index) => (
                   <p
                     key={index}
-                    className="mb-1 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--color-signal-lime)]"
+                    className="mb-1 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--color-signal-lime)]"
                   >
                     ▸ {note}
                   </p>
@@ -348,7 +348,7 @@ export function CompanionChat({
       )}
 
       {voice.state === "listening" && (
-        <p className="mt-2 font-mono text-[10px] text-[var(--color-signal-lime)]" aria-live="polite">
+        <p className="mt-2 font-mono text-[11px] text-[var(--color-signal-lime)]" aria-live="polite">
           Listening… {voice.transcript}
         </p>
       )}
@@ -432,7 +432,7 @@ export function CompanionChat({
         )}
       </form>
 
-      <p className="mt-2 text-[10px] leading-4 text-[var(--color-telemetry-steel)]">
+      <p className="mt-2 text-[11px] leading-4 text-[var(--color-telemetry-steel)]">
         {mode === "local"
           ? "Offline mode: answers come straight from Tarun's portfolio."
           : "AI-generated answers can be wrong - portfolio facts link to their source page."}

@@ -34,7 +34,7 @@ export function Letterbox() {
     <div aria-hidden className="letterbox" data-on={on}>
       <div className="letterbox-bar letterbox-top">
         {label && (
-          <span className="letterbox-label font-mono text-[9px] uppercase tracking-[0.24em]">
+          <span className="letterbox-label font-mono text-[11px] uppercase tracking-[0.24em]">
             <span className="letterbox-rec" /> Director mode · {label}
           </span>
         )}

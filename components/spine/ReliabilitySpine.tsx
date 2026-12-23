@@ -95,7 +95,7 @@ function ReleaseReadout({ stage }: { stage: number }) {
   return (
     <div
       aria-hidden
-      className="sticky top-[4.5rem] z-10 -mx-1 mb-2 flex items-center justify-between gap-4 border border-[var(--line)] bg-[var(--color-control-black)]/80 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.14em] backdrop-blur"
+      className="sticky top-[4.5rem] z-10 -mx-1 mb-2 flex items-center justify-between gap-4 border border-[var(--line)] bg-[var(--color-control-black)]/80 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] backdrop-blur"
     >
       <span className="text-[var(--ink-muted)]">
         Simulated release <span className="text-[var(--ink)]">v4.2</span>

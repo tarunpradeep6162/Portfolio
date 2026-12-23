@@ -55,6 +55,17 @@ const nextConfig: NextConfig = {
   // `npm run start` behavior for local/Vercel use, both of which ignore
   // this option.
   output: "standalone",
+  // The generic explainers these URLs held were replaced by project write-ups.
+  async redirects() {
+    return [
+      "infrastructure-as-code-best-practices",
+      "ci-cd-pipeline-automation",
+      "kubernetes-deployment-strategies",
+      "cloud-security-zero-trust",
+      "observability-monitoring-production",
+      "serverless-architecture-considerations",
+    ].map((slug) => ({ source: `/blog/${slug}`, destination: "/blog", permanent: true }));
+  },
   async headers() {
     return [
       {

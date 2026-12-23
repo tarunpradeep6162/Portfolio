@@ -63,7 +63,7 @@ export default function Home() {
               </p>
               <Link
                 href="/work"
-                className="mt-6 inline-flex items-center gap-3 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent-secondary)] hover:text-[var(--accent)]"
+                className="mt-6 inline-flex items-center gap-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent-secondary)] hover:text-[var(--accent)]"
               >
                 Open the complete work index{" "}
                 <ArrowRight size={14} aria-hidden />
@@ -101,7 +101,7 @@ export default function Home() {
                 stage to inspect the operating principle and see how much
                 project evidence maps to it.
               </p>
-              <div className="mt-10 grid max-w-md grid-cols-2 border border-[var(--line)] font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+              <div className="mt-10 grid max-w-md grid-cols-2 border border-[var(--line)] font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
                 <div className="border-r border-[var(--line)] p-4">
                   <span className="block font-display text-3xl font-semibold text-[var(--accent)]">
                     08
@@ -142,7 +142,7 @@ export default function Home() {
                 key={domain.domain}
                 className="grid gap-3 border-b border-[var(--line)] py-6 sm:grid-cols-[3rem_0.55fr_1.45fr] sm:gap-6"
               >
-                <dt className="font-mono text-[9px] tracking-[0.16em] text-[var(--accent-secondary)]">
+                <dt className="font-mono text-[11px] tracking-[0.16em] text-[var(--accent-secondary)]">
                   0{index + 1}
                 </dt>
                 <dt className="font-display text-lg font-semibold tracking-[-0.025em]">
@@ -168,7 +168,7 @@ export default function Home() {
               <SplitReveal className="mt-5 max-w-[11ch] font-display text-display font-semibold leading-[0.95] tracking-[-0.055em]">From support pressure to cloud delivery.</SplitReveal>
               <Link
                 href="/about"
-                className="mt-7 inline-flex items-center gap-3 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent-secondary)] hover:text-[var(--accent)]"
+                className="mt-7 inline-flex items-center gap-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent-secondary)] hover:text-[var(--accent)]"
               >
                 Read the full story <ArrowUpRight size={14} aria-hidden />
               </Link>
@@ -199,7 +199,7 @@ export default function Home() {
                   <p className="font-display text-base font-semibold">
                     {entry.credential}
                   </p>
-                  <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+                  <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
                     {entry.institution} · {entry.date}
                   </p>
                 </div>

@@ -55,7 +55,7 @@ export function CountUpStats({ stats }: { stats: { value: number; label: string 
             >
               {String(s.value).padStart(2, "0")}
             </span>
-            <span className="mt-1 block font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--color-telemetry-steel)]">
+            <span className="mt-1 block font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--color-telemetry-steel)]">
               {s.label}
             </span>
           </dd>

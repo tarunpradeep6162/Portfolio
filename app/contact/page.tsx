@@ -45,24 +45,24 @@ export default function ContactPage() {
 
         <dl className="mt-14 grid max-w-3xl border-y border-[var(--line)] sm:grid-cols-3">
           <div className="border-b border-[var(--line)] py-5 sm:border-b-0 sm:border-r sm:px-5 sm:first:pl-0">
-            <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+            <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
               Base
             </dt>
             <dd className="mt-2 text-sm text-[var(--ink)]">{site.location}</dd>
           </div>
           <div className="border-b border-[var(--line)] py-5 sm:border-b-0 sm:border-r sm:px-5">
-            <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+            <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
               Code
             </dt>
-            <dd className="mt-2 font-mono text-[10px] uppercase tracking-[0.1em]">
+            <dd className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em]">
               <ExternalLink href={site.github}>GitHub</ExternalLink>
             </dd>
           </div>
           <div className="py-5 sm:pl-5">
-            <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+            <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
               Profile
             </dt>
-            <dd className="mt-2 font-mono text-[10px] uppercase tracking-[0.1em]">
+            <dd className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em]">
               <ExternalLink href={site.linkedin}>LinkedIn</ExternalLink>
             </dd>
           </div>

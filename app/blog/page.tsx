@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 export const metadata: Metadata = {
   title: "Field notes",
   description:
-    "Articles on cloud infrastructure, CI/CD, Kubernetes, security and observability by Tarun Pradeep B.",
+    "What broke, what I changed and what I learned: write-ups of real Jenkins, AWS, Docker and SonarQube work by Tarun Pradeep B.",
 };
 
 const tagCounts = new Map<string, number>();
@@ -43,8 +43,7 @@ export default async function BlogPage(props: PageProps<"/blog">) {
             Notes from the delivery path.
           </SplitReveal>
           <p className="mt-6 max-w-[56ch] text-lead leading-8 text-[var(--ink-muted)]">
-            Explainers on infrastructure as code, pipelines, containers, security and observability - the
-            ideas behind the systems in the case studies.
+            What broke, what I changed and what I learned, written up from the systems in the case studies.
           </p>
 
           <nav aria-label="Filter by topic" className="mt-10 flex flex-wrap gap-2">
@@ -52,7 +51,7 @@ export default async function BlogPage(props: PageProps<"/blog">) {
               href="/blog"
               aria-current={activeTag ? undefined : "page"}
               className={cn(
-                "border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors",
+                "border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors",
                 !activeTag
                   ? "border-[var(--color-signal-lime)] text-[var(--color-signal-lime)]"
                   : "border-white/15 text-[var(--color-telemetry-steel)] hover:border-white/40 hover:text-[var(--color-cloud-linen)]",
@@ -66,7 +65,7 @@ export default async function BlogPage(props: PageProps<"/blog">) {
                 href={`/blog?tag=${encodeURIComponent(t)}`}
                 aria-current={activeTag === t ? "page" : undefined}
                 className={cn(
-                  "border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors",
+                  "border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors",
                   activeTag === t
                     ? "border-[var(--color-signal-lime)] text-[var(--color-signal-lime)]"
                     : "border-white/15 text-[var(--color-telemetry-steel)] hover:border-white/40 hover:text-[var(--color-cloud-linen)]",
@@ -81,7 +80,7 @@ export default async function BlogPage(props: PageProps<"/blog">) {
 
       <section data-field="manual" className="manual-grid bg-[var(--surface)] py-16 text-[var(--ink)] sm:py-24">
         <Container>
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]" aria-live="polite">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-muted)]" aria-live="polite">
             {activeTag ? `${posts.length} article${posts.length === 1 ? "" : "s"} tagged “${activeTag}”` : `${posts.length} articles`}
           </p>
           <ScrollReveal className="mt-6 border-t border-[var(--line)]">
@@ -91,11 +90,11 @@ export default async function BlogPage(props: PageProps<"/blog">) {
                   href={`/blog/${post.slug}`}
                   className="grid gap-4 py-8 transition-colors sm:grid-cols-[4rem_1fr_auto] sm:gap-8 sm:py-10"
                 >
-                  <span className="font-mono text-[10px] tracking-[0.16em] text-[var(--accent-secondary)]">
+                  <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--accent-secondary)]">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <span>
-                    <span className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                    <span className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
                       <time dateTime={post.date}>{formatDate(post.date)}</time>
                       <span>{post.readingTime} min read</span>
                       <span>{post.tags.slice(0, 3).join(" · ")}</span>
@@ -118,7 +117,7 @@ export default async function BlogPage(props: PageProps<"/blog">) {
             ))}
           </ScrollReveal>
           {activeTag && (
-            <Link href="/blog" className="mt-8 inline-block font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent-secondary)] hover:text-[var(--accent)]">
+            <Link href="/blog" className="mt-8 inline-block font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-secondary)] hover:text-[var(--accent)]">
               ← Show all articles
             </Link>
           )}

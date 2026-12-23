@@ -37,7 +37,7 @@ export function VisitorPathSelector() {
 
   return (
     <div role="group" aria-label="Visitor path" className="flex flex-wrap items-center gap-2">
-      <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+      <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
         Read as
       </span>
       {PATHS.map((path) => {
@@ -52,7 +52,7 @@ export function VisitorPathSelector() {
               dispatch({ type: "VISITOR_PATH_SET", path: active ? null : path.id })
             }
             className={cn(
-              "rounded border px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors",
+              "rounded border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors",
               active
                 ? "border-[var(--color-signal-lime)] text-[var(--color-signal-lime)]"
                 : "border-[var(--line)] text-[var(--ink-muted)] hover:border-[var(--color-signal-lime)] hover:text-[var(--color-signal-lime)]",
@@ -66,7 +66,7 @@ export function VisitorPathSelector() {
         <button
           type="button"
           onClick={() => dispatch({ type: "VISITOR_PATH_SET", path: null })}
-          className="font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--ink-muted)] underline decoration-[var(--line)] underline-offset-4 hover:decoration-[var(--accent)]"
+          className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)] underline decoration-[var(--line)] underline-offset-4 hover:decoration-[var(--accent)]"
         >
           Reset
         </button>

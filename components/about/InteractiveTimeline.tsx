@@ -31,7 +31,7 @@ export function InteractiveTimeline({ roles }: { roles: ExperienceRole[] }) {
               onClick={() => toggleExpand(role.org)}
               className="w-full cursor-pointer py-7 sm:py-8 sm:grid sm:grid-cols-[3rem_1fr] sm:gap-6 gap-4 hover:no-underline"
             >
-              <span className="font-mono text-[9px] tracking-[0.16em] text-[var(--accent-secondary)]">
+              <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--accent-secondary)]">
                 0{index + 1}
               </span>
               <div className="flex w-full items-start justify-between gap-5">
@@ -40,11 +40,11 @@ export function InteractiveTimeline({ roles }: { roles: ExperienceRole[] }) {
                     <h3 className="font-display text-xl font-semibold tracking-[-0.035em] text-[var(--ink)] transition-colors group-hover:text-[var(--accent)]">
                       {role.role}
                     </h3>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
                       {role.dates}
                     </p>
                   </div>
-                  <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-secondary)]">
+                  <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--accent-secondary)]">
                     {role.org}
                     {role.location ? ` · ${role.location}` : ""}
                   </p>

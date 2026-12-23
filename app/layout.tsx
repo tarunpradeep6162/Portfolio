@@ -20,8 +20,6 @@ import { personJsonLd } from "@/lib/seo/metadata";
 import "@fontsource-variable/cormorant-garamond";
 import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 import "@fontsource-variable/manrope";
-import "@fontsource/ibm-plex-mono/latin-400.css";
-import "@fontsource/ibm-plex-mono/latin-700.css";
 import "./globals.css";
 import { jsonLdScript } from "@/lib/seo/jsonLd";
 

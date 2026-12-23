@@ -19,7 +19,7 @@ export function Hero() {
           <div data-scene="copy" className="relative z-10 max-w-[46rem]">
             <p
               data-reveal
-              className="flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.34em] text-[var(--ink-muted)] sm:text-[11px]"
+              className="flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.34em] text-[var(--ink-muted)]"
             >
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
               {hero.eyebrow}
@@ -56,7 +56,7 @@ export function Hero() {
 
             <div
               data-reveal
-              className="mt-8 flex gap-7 font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--ink-muted)]"
+              className="mt-8 flex gap-7 font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--ink-muted)]"
             >
               <ExternalLink href={site.github}>GitHub</ExternalLink>
               <ExternalLink href={site.linkedin}>LinkedIn</ExternalLink>
@@ -89,7 +89,7 @@ export function Hero() {
               key={label}
               className="flex items-center justify-between gap-5 py-4 sm:block sm:px-6 sm:first:pl-0"
             >
-              <p className="font-mono text-[9px] uppercase tracking-[0.32em] text-[var(--ink-muted)]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-[var(--ink-muted)]">
                 {label}
               </p>
               <p className="mt-1.5 font-display text-lg text-[var(--ink)]">

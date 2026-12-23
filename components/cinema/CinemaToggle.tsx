@@ -17,7 +17,7 @@ export function CinemaToggle({ className }: { className?: string }) {
       className={cn(
         // Rendered on the server too (no pop-in / header shift); hidden by CSS
         // for reduced motion, where the 3D stage never runs anyway.
-        "flex h-9 items-center gap-2 border px-2.5 motion-reduce:hidden font-mono text-[9px] uppercase tracking-[0.16em] transition-colors",
+        "flex h-9 items-center gap-2 border px-2.5 motion-reduce:hidden font-mono text-[11px] uppercase tracking-[0.16em] transition-colors",
         on
           ? "border-[var(--color-signal-lime)]/60 text-[var(--color-signal-lime)]"
           : "border-white/15 text-[var(--color-telemetry-steel)] hover:border-white/40 hover:text-[var(--color-cloud-linen)]",

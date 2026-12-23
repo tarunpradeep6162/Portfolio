@@ -8,7 +8,7 @@ type ButtonBaseProps = {
 };
 
 const base =
-  "inline-flex min-h-12 items-center justify-center gap-3 px-7 py-3 font-mono text-[10px] uppercase tracking-[0.28em] transition-[background-color,border-color,color] duration-500 ease-[var(--ease-spine)] whitespace-nowrap active:translate-y-px relative";
+  "inline-flex min-h-12 items-center justify-center gap-3 px-7 py-3 font-mono text-[11px] uppercase tracking-[0.28em] transition-[background-color,border-color,color] duration-500 ease-[var(--ease-spine)] whitespace-nowrap active:translate-y-px relative";
 
 const variants = {
   primary:

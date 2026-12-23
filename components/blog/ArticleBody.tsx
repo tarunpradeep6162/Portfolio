@@ -1,4 +1,5 @@
 import Link from "next/link";
+import "@fontsource/ibm-plex-mono/latin-400.css";
 import { parseBlocks, type RichBlock, type RichSegment } from "@/lib/rc01/text";
 
 export interface TocEntry {
@@ -97,7 +98,7 @@ export function ArticleBody({ blocks }: { blocks: RichBlock[] }) {
         if (block.type === "code") {
           return (
             <figure key={index} className="overflow-hidden border border-white/10 bg-[var(--color-control-black)]">
-              <figcaption className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--color-telemetry-steel)]">
+              <figcaption className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--color-telemetry-steel)]">
                 <span>{block.language || "code"}</span>
                 <span aria-hidden className="flex gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-white/15" />

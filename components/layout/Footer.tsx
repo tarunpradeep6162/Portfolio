@@ -21,7 +21,7 @@ export function Footer() {
 
         <nav
           aria-label="Footer"
-          className="flex flex-wrap items-center gap-5 font-mono text-[10px] uppercase tracking-[0.12em]"
+          className="flex flex-wrap items-center gap-5 font-mono text-[11px] uppercase tracking-[0.12em]"
         >
           {resumeFile.status === "ready" && (
             <a
@@ -51,7 +51,7 @@ export function Footer() {
       <Container className="mt-8">
         <EndCredits />
       </Container>
-      <Container className="mt-8 flex items-center justify-between border-t border-white/10 pt-5 font-mono text-[8px] uppercase tracking-[0.18em]">
+      <Container className="mt-8 flex items-center justify-between border-t border-white/10 pt-5 font-mono text-[11px] uppercase tracking-[0.18em]">
         <span>{site.location}</span>
         <span>Infrastructure atlas / v4</span>
       </Container>

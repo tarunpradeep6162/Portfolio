@@ -283,7 +283,12 @@ const AI_BUSY =
 /** `aiBusy`: a model was meant to answer but didn't, so "offline mode" would be the wrong explanation. */
 function sendLocal(send: (event: Rc01StreamEvent) => void, question: string, aiBusy = false) {
   const local = answerLocally(question);
-  if (aiBusy && !local.grounded) local.text = AI_BUSY;
+  if (aiBusy && local.closestMatch) {
+    // A keyword hit isn't an answer to a general question; offer it as a lead.
+    local.text = `${AI_BUSY}\n\nThis may be related: [${local.closestMatch.title}](${local.closestMatch.source}).`;
+  } else if (aiBusy && !local.grounded) {
+    local.text = AI_BUSY;
+  }
   // Word-sized chunks so the client's streaming path (typing, live speech)
   // behaves the same as with a model.
   for (const piece of local.text.match(/\S+\s*|\s+/g) ?? []) send({ type: "text", text: piece });

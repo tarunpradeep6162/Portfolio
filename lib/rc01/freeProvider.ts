@@ -30,7 +30,14 @@ export function freeProviderConfig(env: NodeJS.ProcessEnv = process.env): FreePr
       name: "gemini",
       baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
       apiKey: env.GEMINI_API_KEY,
-      models: parseModels(env.RC01_FREE_MODEL, ["gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]),
+      // Lite first: quick, and far less often overloaded or out of free quota,
+      // which matters more in a chat widget than the last bit of polish.
+      models: parseModels(env.RC01_FREE_MODEL, [
+        "gemini-3.5-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-3.8-flash",
+        "gemini-flash-latest",
+      ]),
     };
   }
   if (env.GROQ_API_KEY) {
@@ -65,7 +72,7 @@ type StreamOptions = {
 const RETRYABLE = new Set([404, 408, 429, 500, 502, 503, 504]);
 
 /** Give a model this long to start answering before the next one joins the race. */
-const HEDGE_MS = 3500;
+const HEDGE_MS = 2500;
 /** No model has produced a word by now: give up, so the caller can fall back. */
 const START_DEADLINE_MS = 10_000;
 /** An answer that goes silent for this long mid-stream is treated as lost. */

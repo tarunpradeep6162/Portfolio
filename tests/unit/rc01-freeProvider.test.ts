@@ -21,7 +21,7 @@ describe("free provider", () => {
     expect(freeProviderConfig({ GEMINI_API_KEY: "g", GROQ_API_KEY: "q" } as unknown as NodeJS.ProcessEnv)?.name).toBe("gemini");
     expect(freeProviderConfig({ GROQ_API_KEY: "q" } as unknown as NodeJS.ProcessEnv)?.name).toBe("groq");
     expect(freeProviderConfig({ GROQ_API_KEY: "q", RC01_FREE_MODEL: "a, b" } as unknown as NodeJS.ProcessEnv)?.models).toEqual(["a", "b"]);
-    expect(freeProviderConfig({ GEMINI_API_KEY: "g" } as unknown as NodeJS.ProcessEnv)?.models[0]).toBe("gemini-3.8-flash");
+    expect(freeProviderConfig({ GEMINI_API_KEY: "g" } as unknown as NodeJS.ProcessEnv)?.models[0]).toBe("gemini-3.5-flash-lite");
     expect(freeProviderConfig({} as unknown as NodeJS.ProcessEnv)).toBeNull();
   });
 

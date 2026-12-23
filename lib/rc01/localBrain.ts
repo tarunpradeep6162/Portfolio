@@ -29,6 +29,8 @@ export interface LocalAnswer {
   actions: Rc01Action[];
   /** false when the engine had nothing grounded to say. */
   grounded: boolean;
+  /** Set when this is only the closest keyword match, not an understood question. */
+  closestMatch?: { title: string; source: string };
 }
 
 const first = site.name.split(" ")[0];
@@ -204,6 +206,20 @@ const intents: Intent[] = [
       ),
   },
   {
+    test: /\bwhy\b.*\b(hire|choose|pick|tarun|him)\b|\b(good|right|strong) (fit|candidate)\b|\bstrengths?\b/,
+    answer: () => {
+      const certified = certifications.find((c) => c.completed);
+      return answer(
+        `What ${first}'s record shows:\n\n${[
+          `- **Hands-on work you can check:** ${flagships.length} documented case studies, with decisions, problems and results, on the ${link("work page", "/work")}.`,
+          `- **Operations background:** ${experience.map((r) => `${r.role} at ${r.org} (${r.dates})`).join("; ")}.`,
+          `- **Range:** ${skillDomains.map((d) => d.domain.toLowerCase()).join(", ")}.`,
+          ...(certified ? [`- **Certified:** ${certified.name} (${certified.completed}).`] : []),
+        ].join("\n")}\n\nTo talk about a role, email **${site.email}**.`,
+      );
+    },
+  },
+  {
     test: /\b(contact|email|e-mail|reach|hire|get in touch|linkedin|github|phone|call)\b/,
     answer: (q) =>
       answer(
@@ -343,7 +359,7 @@ export function answerLocally(question: string): LocalAnswer {
     if (second && second.chunk.source !== top.chunk.source && second.score > top.score * 0.6) {
       lines.push(`\nRelated: ${link(second.chunk.title, second.chunk.source)}`);
     }
-    return answer(lines.join(""));
+    return { ...answer(lines.join("")), closestMatch: { title: top.chunk.title, source: top.chunk.source } };
   }
 
   return { text: OUT_OF_SCOPE, actions: [{ type: "gesture", gesture: "shrug" }], grounded: false };

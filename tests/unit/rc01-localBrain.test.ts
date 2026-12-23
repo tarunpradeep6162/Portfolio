@@ -86,4 +86,16 @@ describe("RC-01 built-in answer engine", () => {
     const [top] = search("private subnets security groups");
     expect(top.chunk.source).toMatch(/^\/work/);
   });
+
+  it("answers why to hire him from the record, not with a contact card", () => {
+    const { text, grounded } = answerLocally("Why should I hire Tarun?");
+    expect(grounded).toBe(true);
+    expect(text).toContain("case studies");
+    expect(text).toContain("Azure Administrator");
+  });
+
+  it("marks a keyword match as only the closest page, so it is never passed off as an answer", () => {
+    expect(answerLocally("What is a Dockerfile?").closestMatch?.source).toMatch(/^\/work\//);
+    expect(answerLocally("How do I contact him?").closestMatch).toBeUndefined();
+  });
 });

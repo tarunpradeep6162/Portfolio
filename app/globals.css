@@ -1203,6 +1203,7 @@ samp {
 @media (pointer: coarse) {
   a.font-mono,
   .font-mono > a,
+  .font-mono > li > a,
   nav a,
   dd > a,
   button.font-mono {
@@ -1210,6 +1211,7 @@ samp {
   }
   a.font-mono::after,
   .font-mono > a::after,
+  .font-mono > li > a::after,
   nav a::after,
   dd > a::after,
   button.font-mono::after {

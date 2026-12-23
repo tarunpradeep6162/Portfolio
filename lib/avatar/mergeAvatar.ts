@@ -52,7 +52,7 @@ export function mergeAvatarMeshes(root: THREE.Object3D): () => void {
         let g = m.geometry.clone().applyMatrix4(relative);
         if (g.index) g = g.toNonIndexed();
         for (const name of Object.keys(g.attributes)) {
-          if (!["position", "normal", "uv"].includes(name)) g.deleteAttribute(name);
+          if (!["position", "normal", "uv", "color"].includes(name)) g.deleteAttribute(name);
         }
         return g;
       });

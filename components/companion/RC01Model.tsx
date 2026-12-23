@@ -3,7 +3,7 @@
    mutable GPU-side render resources; mutating them per frame inside useFrame
    (instead of re-rendering React) is the intended react-three-fiber pattern. */
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { CompanionState } from "@/lib/companion/state";
@@ -15,7 +15,12 @@ import { studioEnvironment } from "@/lib/avatar/studio";
 import { HEAD_MODEL_URL, attachHeadModel } from "@/lib/avatar/headModel";
 
 /** Tarun's hologram, shown on the visor while RC-01 introduces itself (public/rc01/). */
+/** Longest RC-01 waits for its hologram picture before walking in without it. */
+const FACE_WAIT_MS = 1500;
 const FACE_TEXTURE_URL = "/rc01/face-holo.webp";
+
+/** Baked soft shadows for the body (public/rc01/, from scripts/export-avatar.mjs). */
+const OCCLUSION_URL = "/rc01/occlusion.bin";
 
 const CORAL = "#ff6847";
 const WHITE = new THREE.Color("#ffffff");
@@ -68,6 +73,8 @@ interface RC01ModelProps {
   fullEmissiveDetail: boolean;
   /** Project-specific light-strip accent during a project briefing (v5.1). */
   accentColor?: string;
+  /** Called when RC-01 is compiled and about to be drawn. */
+  onReady?: () => void;
 }
 
 /**
@@ -78,7 +85,24 @@ interface RC01ModelProps {
  * idle, and lights that react to state (boot flicker, thinking pulse, coral
  * on error, voice glow, dim in sleep).
  */
-export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC01ModelProps) {
+export function RC01Model(props: RC01ModelProps) {
+  // The baked shadows are part of the build, so wait for them; without them
+  // (slow or failed request) RC-01 simply looks a little flatter.
+  const [occlusion, setOcclusion] = useState<Uint8Array | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    fetch(OCCLUSION_URL, { signal: AbortSignal.timeout(4000) })
+      .then((response) => (response.ok ? response.arrayBuffer() : null))
+      .catch(() => null)
+      .then((buffer) => live && setOcclusion(buffer ? new Uint8Array(buffer) : null));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return occlusion === undefined ? null : <RC01Body {...props} occlusion={occlusion} />;
+}
+
+function RC01Body({ state, theme, fullEmissiveDetail, accentColor, occlusion, onReady }: RC01ModelProps & { occlusion: Uint8Array | null }) {
   const lights = RC01_THEMES[theme];
   const keyRef = useRef<THREE.DirectionalLight>(null);
   const rimRef = useRef<THREE.DirectionalLight>(null);
@@ -87,10 +111,11 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
 
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
   const pointer = useThree((s) => s.pointer);
 
   const avatar = useMemo(() => {
-    const built = buildAvatar();
+    const built = buildAvatar({ occlusion });
     // Static parts baked into their joints.
     const unmerge = mergeAvatarMeshes(built.root);
     return {
@@ -100,7 +125,7 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
         built.dispose();
       },
     };
-  }, []);
+  }, [occlusion]);
   const rig = useMemo(() => {
     const joints = {} as Record<Joint, THREE.Object3D>;
     const base = {} as Record<Joint, THREE.Euler>;
@@ -120,8 +145,13 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
       shader.fragmentShader = shader.fragmentShader
         .replace("void main() {", "uniform float faceMono;\nvoid main() {")
         // Before the tint is applied, so the grey picture takes the theme's colour.
-        .replace("#include <map_fragment>", `vec3 faceTint = diffuseColor.rgb;\ndiffuseColor.rgb = vec3(1.0);\n#include <map_fragment>\n${mono("diffuseColor.rgb")}\ndiffuseColor.rgb *= faceTint;`)
-        .replace("#include <emissivemap_fragment>", `vec3 glowTint = totalEmissiveRadiance;\ntotalEmissiveRadiance = vec3(1.0);\n#include <emissivemap_fragment>\n${mono("totalEmissiveRadiance")}\ntotalEmissiveRadiance *= glowTint;`);
+        .replace("#include <map_fragment>", `vec3 faceTint = diffuseColor.rgb;\ndiffuseColor.rgb = vec3(1.0);\n#include <map_fragment>\n${mono("diffuseColor.rgb")}\ndiffuseColor.rgb *= faceTint;
+// The picture sits on its own dark screen, so the white mask can't show through.
+float faceInk = diffuseColor.a / max(opacity, 0.001);
+vec2 faceEdge = smoothstep(vec2(0.0), vec2(0.1), vMapUv) * smoothstep(vec2(0.0), vec2(0.1), 1.0 - vMapUv);
+diffuseColor.rgb *= faceInk;
+diffuseColor.a = opacity * max(faceInk, 0.97 * faceEdge.x * faceEdge.y);`)
+        .replace("#include <emissivemap_fragment>", `vec3 glowTint = totalEmissiveRadiance;\ntotalEmissiveRadiance = vec3(1.0);\n#include <emissivemap_fragment>\n${mono("totalEmissiveRadiance")}\ntotalEmissiveRadiance *= glowTint * faceInk;`);
     };
     // Plates shade each other; lights and glass neither cast nor catch shadows.
     avatar.root.traverse((o) => {
@@ -176,9 +206,36 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
     key.target.updateMatrixWorld();
   }, []);
 
-  // Load the hologram portrait outside React's render path; the visor stays
-  // dark glass until it's ready, so a slow or failed load never looks broken.
+  // Load the hologram portrait outside React's render path (a slow or failed
+  // load only means no hologram), then compile every shader in the background
+  // before RC-01 is first drawn, so opening the panel doesn't freeze the page.
+  const shown = useRef(false);
+  const announceReady = useRef(onReady);
   useEffect(() => {
+    announceReady.current = onReady;
+  }, [onReady]);
+  useEffect(() => {
+    let timer = 0;
+    const show = () => {
+      if (rootRef.current) rootRef.current.visible = true;
+      shown.current = true;
+      announceReady.current?.();
+    };
+    const prepare = () => {
+      window.clearTimeout(timer);
+      if (cancelled || shown.current) return;
+      const compiling = gl.compile(scene, camera);
+      const check = () => {
+        for (const material of compiling) {
+          const { currentProgram } = gl.properties.get(material) as { currentProgram?: { isReady(): boolean } };
+          if (!currentProgram || currentProgram.isReady()) compiling.delete(material);
+        }
+        if (compiling.size) timer = window.setTimeout(check, 16);
+        else show();
+      };
+      check();
+    };
+    timer = window.setTimeout(prepare, FACE_WAIT_MS);
     let texture: THREE.Texture | null = null;
     let cancelled = false;
     new THREE.TextureLoader().load(
@@ -195,15 +252,17 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
         rig.face.emissiveMap = loaded;
         rig.face.emissiveIntensity = 1;
         rig.face.needsUpdate = true;
+        prepare();
       },
       undefined,
-      () => undefined,
+      prepare,
     );
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
       texture?.dispose();
     };
-  }, [rig, fullEmissiveDetail]);
+  }, [rig, fullEmissiveDetail, gl, scene, camera]);
 
   const stateEnteredAt = useRef(0);
   const mountedAt = useRef<number | null>(null);
@@ -217,6 +276,7 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
   const targetColor = useRef(new THREE.Color(lights.glow));
 
   useFrame((frameState, delta) => {
+    if (!shown.current) return;
     const t = frameState.clock.elapsedTime;
     const nowMs = performance.now();
     const signals = robotSignals;
@@ -527,7 +587,7 @@ export function RC01Model({ state, theme, fullEmissiveDetail, accentColor }: RC0
 
   return (
     <group>
-      <group ref={rootRef} position={[0, STAND_Y, STAND_Z]} rotation={[0, deg(-12), 0]}>
+      <group ref={rootRef} visible={false} position={[0, STAND_Y, STAND_Z]} rotation={[0, deg(-12), 0]}>
         <primitive object={avatar.root} />
       </group>
 

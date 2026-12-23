@@ -3,6 +3,7 @@
  * Exports Tarun's armoured avatar (lib/avatar/buildAvatar.ts) to:
  *   public/avatar/tarun-armour.glb     - glTF binary with the "Idle" clip
  *   public/avatar/renders/{front,three-quarter,side,back}.png
+ *   public/rc01/occlusion.bin          - baked soft shadows, one byte per vertex
  *   public/rc01/portrait.webp          - the round head-and-shoulders portrait
  *   public/rc01/bust.webp              - cut-out still for phones and devices without 3D
  *
@@ -29,6 +30,7 @@ const transpile = async (file) =>
   }).outputText;
 const modules = {
   "/__builder.js": await transpile("lib/avatar/buildAvatar.ts"),
+  "/__bake.js": await transpile("lib/avatar/bakeOcclusion.ts"),
   "/__studio.js": await transpile("lib/avatar/studio.ts"),
 };
 
@@ -41,11 +43,16 @@ import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { buildAvatar } from "/__builder.js";
 import { studioEnvironment } from "/__studio.js";
+import { bakeOcclusion } from "/__bake.js";
 
 const faceTexture = await new THREE.TextureLoader().loadAsync("/public/rc01/face-holo.webp");
 faceTexture.colorSpace = THREE.SRGBColorSpace;
 faceTexture.flipY = true;
-const avatar = buildAvatar({ faceTexture });
+const bare = buildAvatar();
+const occlusion = bakeOcclusion(new THREE.WebGLRenderer(), bare.root);
+bare.dispose();
+window.__occlusion = btoa(Array.from(occlusion, (b) => String.fromCharCode(b)).join(""));
+const avatar = buildAvatar({ faceTexture, occlusion });
 // The hologram is only for the live introduction; stills show the visor.
 avatar.root.getObjectByName("hologramFace").visible = false;
 avatar.root.getObjectByName("voiceBar").visible = false;
@@ -146,13 +153,14 @@ tab.on("pageerror", (e) => {
 });
 await tab.goto(`http://localhost:${port}/`);
 await tab.waitForFunction(() => window.__done === true, null, { timeout: 180_000 });
-const { glb, renders, stills } = await tab.evaluate(() => ({ glb: window.__glb, renders: window.__renders, stills: window.__stills }));
+const { glb, renders, stills, occlusion } = await tab.evaluate(() => ({ glb: window.__glb, renders: window.__renders, stills: window.__stills, occlusion: window.__occlusion }));
 
 await mkdir(join(OUT, "renders"), { recursive: true });
 await writeFile(join(OUT, "tarun-armour.glb"), Buffer.from(glb, "base64"));
 for (const [name, dataUrl] of Object.entries(renders)) {
   await writeFile(join(OUT, "renders", `${name}.png`), Buffer.from(dataUrl.split(",")[1], "base64"));
 }
+await writeFile(join(ROOT, "public/rc01/occlusion.bin"), Buffer.from(occlusion, "base64"));
 for (const [name, dataUrl] of Object.entries(stills)) {
   await writeFile(join(ROOT, "public/rc01", `${name}.webp`), Buffer.from(dataUrl.split(",")[1], "base64"));
 }

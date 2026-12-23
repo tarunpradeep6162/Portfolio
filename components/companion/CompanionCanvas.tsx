@@ -39,15 +39,17 @@ interface CompanionCanvasProps {
 
 /** Below this sustained frame rate the 3D model makes the whole page sluggish. */
 const MIN_FPS = 20;
-const WARM_UP_S = 2.5;
-const SAMPLE_S = 2;
+const WARM_UP_S = 1;
+const SAMPLE_S = 1.5;
 
 /**
  * Frame-rate guard (same idea as the cinema stage's adaptive cutoff): after a
- * warm-up for shader compiles, average real frame times over a short window
+ * short warm-up, average real frame times over a short window
  * and report once if the device sustains less than MIN_FPS. On devices
  * without fast graphics the model otherwise pins the main thread, so clicks
- * and scrolling lag across the entire page, not just in the panel.
+ * and scrolling lag across the entire page, not just in the panel. It starts
+ * once RC-01 is compiled (RC01Model's onReady), so neither the empty stage nor
+ * the compile is measured, and a struggling device is relieved quickly.
  */
 function FrameRateGuard({ onSlow }: { onSlow: () => void }) {
   const sample = useRef({ elapsed: 0, frames: 0, time: 0, reported: false });
@@ -91,6 +93,7 @@ export function CompanionCanvas({ state, quality, theme, accentColor, onError, o
     },
     [],
   );
+  const [ready, setReady] = useState(false);
   const [inView, setInView] = useState(true);
   const [pageVisible, setPageVisible] = useState(true);
 
@@ -141,8 +144,9 @@ export function CompanionCanvas({ state, quality, theme, accentColor, onError, o
             theme={theme}
             fullEmissiveDetail={quality.fullEmissiveDetail}
             accentColor={accentColor ?? undefined}
+            onReady={() => setReady(true)}
           />
-          {onSlow && <FrameRateGuard onSlow={onSlow} />}
+          {ready && onSlow && <FrameRateGuard onSlow={onSlow} />}
         </Canvas>
       </CanvasErrorBoundary>
     </div>

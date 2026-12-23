@@ -1,4 +1,9 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect as baseExpect, type Page } from "@playwright/test";
+
+// These tests check what the chat does, not how fast. Without a graphics card
+// RC-01's first frame is drawn by the CPU and holds the page for seconds when
+// several browsers share the machine, so replies are given time to appear.
+const expect = baseExpect.configure({ timeout: 20_000 });
 
 /**
  * Ask mode, end to end in a real browser. /api/rc01 is intercepted so the
@@ -35,6 +40,8 @@ async function openAsk(page: Page) {
 }
 
 test.describe("RC-01 Ask mode", () => {
+  test.slow();
+
   test("streams a grounded answer with a working citation chip", async ({ page }) => {
     await mockRc01(page, {
       enabled: true,
@@ -70,7 +77,7 @@ test.describe("RC-01 Ask mode", () => {
     await page.getByLabel(/ask rc-01 a question/i).fill("Show me Project Aurora");
     await page.keyboard.press("Enter");
 
-    await expect(page).toHaveURL(/\/work\/project-aurora$/, { timeout: 12_000 });
+    await expect(page).toHaveURL(/\/work\/project-aurora$/, { timeout: 20_000 });
   });
 
   test("ignores out-of-policy actions and unsafe links from the stream", async ({ page }) => {

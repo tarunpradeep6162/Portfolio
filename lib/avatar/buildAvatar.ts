@@ -11,8 +11,9 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
  * machined metal does. Joints are real mechanisms: ball shoulders, hinge
  * elbows and knees, neck and waist pistons, fingers that curl.
  *
- * The head is a dark glass visor with two lenses behind it; the hologram
- * portrait is a separate skin over the visor for RC-01's introduction.
+ * Pearl white shells over graphite mechanics. The face is a glass eye band
+ * with two lenses behind it, above a one-piece mask with a slim mouth line; the
+ * hologram portrait is a separate skin over it for RC-01's introduction.
  *
  * Every joint is a named node (hips > spine > chest > neck > head;
  * shoulder > upperArm > elbow > forearm > hand > index / fingers; hip >
@@ -176,13 +177,20 @@ function panelGeometry(surface: Surface, { left, right, bottom, top, lift = 0.00
   const rows = lines(height, 0.014);
   const points: THREE.Vector3[] = [];
   const uvs: number[] = [];
+  const shade: number[] = [];
   for (const [t, rowRise] of rows) {
     for (const [s, columnRise] of columns) {
-      points.push(at(s, t, lift + depth * Math.min(rowRise, columnRise)));
+      const rise = Math.min(rowRise, columnRise);
+      points.push(at(s, t, lift + depth * rise));
+      // Light doesn't reach the foot of a panel gap.
+      const light = 0.12 + 0.88 * rise ** 2.5;
+      shade.push(light, light, light);
       uvs.push(s * width * UV_SCALE, t * height * UV_SCALE);
     }
   }
-  return gridGeometry(points, uvs, columns.length, rows.length);
+  const geometry = gridGeometry(points, uvs, columns.length, rows.length);
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(shade, 3));
+  return geometry;
 }
 
 /** The closed under-body of a part. */
@@ -224,6 +232,24 @@ function brushedTexture(): THREE.DataTexture {
   return texture;
 }
 
+/** Printed lettering, or null where there is no canvas to draw it on. */
+function labelTexture(text: string): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 40;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.fillStyle = "#ffffff";
+  context.font = "600 34px ui-sans-serif, system-ui, sans-serif";
+  context.textBaseline = "middle";
+  context.fillText(text, 2, 22);
+  context.fillRect(140, 20, 114, 3);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 /** A soft round falloff, for bloom without a post-processing pass. */
 function haloTexture(): THREE.DataTexture {
   const size = 64;
@@ -240,41 +266,55 @@ function haloTexture(): THREE.DataTexture {
   return texture;
 }
 
-export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | null } = {}): AvatarBuild {
+interface AvatarOptions {
+  faceTexture?: THREE.Texture | null;
+  /**
+   * Baked soft shadowing, one byte per vertex in build order, from
+   * scripts/export-avatar.mjs. Ignored if it was baked from other geometry.
+   */
+  occlusion?: Uint8Array | null;
+}
+
+export function buildAvatar({ faceTexture, occlusion }: AvatarOptions = {}): AvatarBuild {
   const geometries: THREE.BufferGeometry[] = [];
   const brushed = brushedTexture();
   const haloMap = haloTexture();
 
   // ---------------------------------------------------------------- materials
+  /** Pearl white under a clear lacquer: bright facing the light, grey as it turns away. */
   const armour = new THREE.MeshPhysicalMaterial({
     name: "Armour",
-    color: "#5a616b",
-    metalness: 0.92,
-    roughness: 0.42,
-    roughnessMap: brushed,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.28,
+    color: "#b3b8c0",
+    metalness: 0.62,
+    roughness: 0.36,
+    clearcoat: 1,
+    clearcoatRoughness: 0.12,
+    vertexColors: true,
   });
+  /** Graphite: the second layer, and everything that moves. */
   const satin = new THREE.MeshPhysicalMaterial({
     name: "SatinShell",
-    color: "#17191d",
-    metalness: 0.6,
-    roughness: 0.52,
+    color: "#1d2024",
+    metalness: 0.7,
+    roughness: 0.5,
     roughnessMap: brushed,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.4,
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.35,
+    vertexColors: true,
   });
   const steel = new THREE.MeshStandardMaterial({
     name: "BrushedSteel",
-    color: "#8d9299",
+    color: "#7d838b",
+    vertexColors: true,
     metalness: 1,
     roughness: 0.42,
     roughnessMap: brushed,
   });
-  const polished = new THREE.MeshStandardMaterial({ name: "PolishedTrim", color: "#c9ccd0", metalness: 1, roughness: 0.16 });
-  const rubber = new THREE.MeshStandardMaterial({ name: "Rubber", color: "#08090a", metalness: 0.1, roughness: 0.78 });
+  const polished = new THREE.MeshStandardMaterial({ name: "PolishedTrim", vertexColors: true, color: "#c9ccd0", metalness: 1, roughness: 0.16 });
+  const rubber = new THREE.MeshStandardMaterial({ name: "Rubber", vertexColors: true, color: "#0a0b0c", metalness: 0.1, roughness: 0.78 });
   const glow = new THREE.MeshStandardMaterial({
     name: "LightLine",
+    vertexColors: true, // same shader as the trim, so one fewer to compile
     color: "#a6e022",
     emissive: "#c9ff39",
     emissiveIntensity: 1.1,
@@ -314,7 +354,8 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
     alphaTest: 0.02,
     depthWrite: false,
   });
-  const materials = [armour, satin, steel, polished, rubber, glow, eye, halo, glass, face];
+  const textures: THREE.Texture[] = [brushed, haloMap];
+  const materials: THREE.Material[] = [armour, satin, steel, polished, rubber, glow, eye, halo, glass, face];
 
   // ------------------------------------------------------------ primitives
   const node = (name: string, parent: THREE.Object3D, x = 0, y = 0, z = 0) => {
@@ -327,7 +368,12 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
   type Place = { p?: readonly number[]; r?: readonly number[]; s?: readonly number[]; name?: string };
   const add = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, t: Place = {}) => {
     geometries.push(geometry);
+    if (!geometry.getAttribute("color")) {
+      const count = geometry.getAttribute("position").count;
+      geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(count * 3).fill(1), 3));
+    }
     const m = new THREE.Mesh(geometry, material);
+    m.userData.order = geometries.length - 1;
     const { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] } = t;
     m.position.set(p[0], p[1], p[2]);
     m.rotation.set(r[0], r[1], r[2]);
@@ -350,8 +396,14 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
   const line = (points: THREE.Vector3[], radius: number, steps = 24) =>
     new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), steps, radius, 8, false);
   /** A light line or cable lying on a surface, through [angle, height] points. */
-  const trace = (surface: Surface, path: readonly (readonly [number, number])[], lift: number, radius: number) =>
-    line(path.map(([u, y]) => surface(u, y, lift)), radius);
+  const trace = (surface: Surface, path: readonly (readonly [number, number])[], lift: number, radius: number) => {
+    // Curve in surface space, then lift, so it never dips under the shell.
+    const curve = new THREE.CatmullRomCurve3(path.map(([u, y]) => new THREE.Vector3(u, y * 10, 0)));
+    return line(curve.getPoints(20).map((p) => surface(p.x, p.y / 10, lift)), radius, 40);
+  };
+  /** A hairline joint between two shells, sunk into a panel's face. */
+  const seam = (parent: THREE.Object3D, surface: Surface, path: readonly (readonly [number, number])[], lift: number) =>
+    add(parent, trace(surface, path, lift + 0.0002, 0.0007), rubber);
   /** A cylinder between two points: piston rods and sleeves. */
   const rod = (parent: THREE.Object3D, a: readonly number[], b: readonly number[], r: number, material: THREE.Material) => {
     const from = new THREE.Vector3(...(a as [number, number, number]));
@@ -403,7 +455,7 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
   ]);
   add(chest, bodyGeometry(CHEST, -0.155, 0.18, 0, 56), rubber);
   // Sternum: a steel keel the pectorals frame
-  panel(chest, CHEST, steel, { left: [[0, -0.1], [0.55, -0.24], [1, -0.34]], right: [[0, 0.1], [0.55, 0.24], [1, 0.34]], bottom: -0.1, top: [[0, 0.142], [0.5, 0.115], [1, 0.142]], lift: 0, depth: 0.006, bevel: 0.003 });
+  panel(chest, CHEST, satin, { left: [[0, -0.1], [0.55, -0.24], [1, -0.34]], right: [[0, 0.1], [0.55, 0.24], [1, 0.34]], bottom: -0.1, top: [[0, 0.142], [0.5, 0.115], [1, 0.142]], lift: 0, depth: 0.006, bevel: 0.003 });
   // Pectorals: the main form, cut to a shallow V with a swept lower edge
   panel(chest, CHEST, armour, {
     left: [[0, 0.13], [0.35, 0.2], [1, 0.36]],
@@ -416,7 +468,7 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
   panel(chest, CHEST, satin, {
     left: [[0, 0.42], [1, 0.52]],
     right: [[0, 0.96], [1, 0.92]],
-    bottom: [[0, 0.052], [1, 0.066]],
+    bottom: [[0, 0.056], [1, 0.07]],
     top: [[0, 0.1], [1, 0.104]],
     lift: 0.016, depth: 0.0055, bevel: 0.003,
   }, true);
@@ -445,12 +497,32 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
   }
   for (const side of [-1, 1]) {
     add(chest, trace(CHEST, [[side * 1.12, -0.015], [side * 0.6, -0.066], [side * 0.17, -0.076]], 0.008, 0.0017), glow);
+    seam(chest, CHEST, [[side * 0.3, 0.022], [side * 0.62, 0.036], [side * 1.02, 0.03]], 0.0178);
+    seam(chest, CHEST, [[side * 0.62, 0.036], [side * 0.58, -0.01], [side * 0.68, -0.042]], 0.0178);
+    seam(chest, CHEST, [[side * 2.0, 0.05], [side * 2.4, 0.06], [side * 2.84, 0.04]], 0.0158);
+    seam(chest, CHEST, [[side * 0.55, 0.143], [side * 0.9, 0.15], [side * 1.32, 0.136]], 0.0148);
     bolt(chest, CHEST, side * 0.5, 0.112, 0.018);
     bolt(chest, CHEST, side * 0.94, 0.02, 0.018);
     bolt(chest, CHEST, side * 2.0, 0.09, 0.016);
     // Cooling fins under the arm
     for (let i = 0; i < 4; i++)
       panel(chest, CHEST, rubber, { left: 1.32, right: 1.85, bottom: 0.03 + i * 0.016, top: 0.039 + i * 0.016, depth: 0.007, bevel: 0.002 }, false);
+  }
+  // Name plate, printed on the left breast
+  const label = labelTexture("RC-01");
+  if (label) {
+    const decal = new THREE.MeshBasicMaterial({ name: "Decal", map: label, transparent: true, toneMapped: false, depthWrite: false, color: "#2a2d31" });
+    materials.push(decal);
+    textures.push(label);
+    const points: THREE.Vector3[] = [];
+    const uvs: number[] = [];
+    for (let j = 0; j < 4; j++) {
+      for (let i = 0; i < 12; i++) {
+        points.push(CHEST(0.36 + i * 0.024, -0.034 + j * 0.006, 0.0186));
+        uvs.push(i / 11, j / 3);
+      }
+    }
+    add(chest, gridGeometry(points, uvs, 12, 4), decal);
   }
   // Core: a small lit ring in a polished bezel - the one bright thing on the chest
   const core = CHEST(0, 0.012, 0.009);
@@ -476,11 +548,17 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
   }
   for (let i = 0; i < 3; i++) {
     const y = 0.004 + i * 0.049;
-    panel(spine, WAIST, i === 1 ? satin : armour, {
+    panel(spine, WAIST, satin, {
       left: -0.72 + i * 0.05, right: 0.72 - i * 0.05,
       bottom: [[0, y + 0.01], [0.5, y - 0.004], [1, y + 0.01]],
       top: [[0, y + 0.044], [0.5, y + 0.034], [1, y + 0.044]],
       lift: -0.006, depth: 0.014, bevel: 0.005,
+    });
+    panel(spine, WAIST, steel, {
+      left: -0.6 + i * 0.05, right: 0.6 - i * 0.05,
+      bottom: [[0, y + 0.038], [0.5, y + 0.028], [1, y + 0.038]],
+      top: [[0, y + 0.041], [0.5, y + 0.031], [1, y + 0.041]],
+      lift: 0.004, depth: 0.0052, bevel: 0.001,
     });
     panel(spine, WAIST, satin, { left: 2.3, right: 3.98, bottom: y, top: y + 0.034, lift: -0.008, depth: 0.012 });
   }
@@ -528,24 +606,39 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
   ]);
   const helmet = node("helmetShape", head);
   add(helmet, bodyGeometry(HEAD, -0.108, 0.14, 0, 56), rubber);
-  // Visor: dark glass from temple to temple, over the lenses
+  // Eye band: dark glass from temple to temple, over the lenses
   const VISOR: Panel = {
-    left: [[0, -0.74], [0.4, -1.16], [1, -1.2]],
-    right: [[0, 0.74], [0.4, 1.16], [1, 1.2]],
-    bottom: [[0, -0.02], [0.3, -0.042], [0.5, -0.05], [0.7, -0.042], [1, -0.02]],
-    top: [[0, 0.052], [0.5, 0.064], [1, 0.052]],
-    lift: 0.002, depth: 0.009, bevel: 0.01,
+    left: [[0, -1.0], [0.5, -1.2], [1, -1.24]],
+    right: [[0, 1.0], [0.5, 1.2], [1, 1.24]],
+    bottom: [[0, 0.002], [0.3, -0.016], [0.5, -0.006], [0.7, -0.016], [1, 0.002]],
+    top: [[0, 0.036], [0.3, 0.036], [0.5, 0.028], [0.7, 0.036], [1, 0.036]],
+    lift: 0.0015, depth: 0.0055, bevel: 0.006,
   };
   add(helmet, panelGeometry(HEAD, VISOR), glass, { name: "visor" });
-  // Brow and crown: one shell each side of a raised centre line
-  panel(helmet, HEAD, armour, { left: [[0, 0.1], [1, 0.2]], right: [[0, 1.24], [1, 1.2]], bottom: [[0, 0.071], [1, 0.06]], top: 0.128, lift: 0.001, depth: 0.0095, bevel: 0.005 }, true);
-  panel(helmet, HEAD, satin, { left: [[0, -0.075], [1, -0.16]], right: [[0, 0.075], [1, 0.16]], bottom: 0.0705, top: 0.13, lift: 0.001, depth: 0.0125, bevel: 0.004 });
-  panel(helmet, HEAD, armour, { left: 1.72, right: 3.05, bottom: -0.03, top: 0.124, lift: 0.001, depth: 0.0095, bevel: 0.006 }, true);
+  // Brow and crown: one shell each side of a graphite centre line
+  panel(helmet, HEAD, armour, { left: [[0, 0.07], [1, 0.2]], right: [[0, 1.26], [1, 1.2]], bottom: [[0, 0.035], [0.3, 0.044], [1, 0.043]], top: 0.128, lift: 0.001, depth: 0.0115, bevel: 0.006 }, true);
+  panel(helmet, HEAD, satin, { left: [[0, -0.05], [1, -0.16]], right: [[0, 0.05], [1, 0.16]], bottom: 0.036, top: 0.13, lift: 0.001, depth: 0.0095, bevel: 0.003 });
+  panel(helmet, HEAD, armour, { left: 1.72, right: 3.05, bottom: -0.03, top: 0.124, lift: 0.001, depth: 0.0105, bevel: 0.006 }, true);
+  panel(helmet, HEAD, satin, { left: 1.8, right: 2.9, bottom: -0.056, top: -0.036, lift: 0.001, depth: 0.007, bevel: 0.003 }, true);
   add(helmet, new THREE.SphereGeometry(0.03, 24, 10, 0, TAU, 0, HALF), satin, { p: [0, 0.129, -0.008], s: [0.85, 0.5, 1.2] });
-  // Jaw: cheek guards closing on a narrow chin
-  panel(helmet, HEAD, armour, { left: [[0, 0.3], [1, 0.34]], right: [[0, 1.15], [1, 1.32]], bottom: [[0, -0.1], [1, -0.07]], top: [[0, -0.054], [0.5, -0.044], [1, -0.022]], lift: 0.001, depth: 0.009, bevel: 0.0045 }, true);
-  panel(helmet, HEAD, satin, { left: [[0, -0.2], [1, -0.27]], right: [[0, 0.2], [1, 0.27]], bottom: -0.104, top: -0.058, lift: 0.001, depth: 0.0115, bevel: 0.0045 });
-  add(helmet, trace(HEAD, [[-1.24, 0.0585], [-0.6, 0.067], [0, 0.0695], [0.6, 0.067], [1.24, 0.0585]], 0.0085, 0.0013), polished);
+  // Face: one smooth mask from cheek to cheek, a slim mouth line, a dark chin
+  panel(helmet, HEAD, armour, {
+    left: [[0, -0.95], [1, -1.32]],
+    right: [[0, 0.95], [1, 1.32]],
+    bottom: [[0, -0.052], [0.3, -0.083], [0.5, -0.09], [0.7, -0.083], [1, -0.052]],
+    top: [[0, 0.0], [0.3, -0.018], [0.5, -0.0085], [0.7, -0.018], [1, 0.0]],
+    lift: 0.001, depth: 0.0125, bevel: 0.007,
+  });
+  add(helmet, trace(HEAD, [[-0.24, -0.0655], [0, -0.0645], [0.24, -0.0655]], 0.0133, 0.0013), rubber);
+  panel(helmet, HEAD, satin, { left: [[0, -0.26], [1, -0.4]], right: [[0, 0.26], [1, 0.4]], bottom: -0.107, top: [[0, -0.089], [0.5, -0.0945], [1, -0.089]], lift: 0.001, depth: 0.0105, bevel: 0.004 });
+  panel(helmet, HEAD, satin, { left: [[0, 0.3], [1, 0.44]], right: [[0, 1.0], [1, 1.2]], bottom: [[0, -0.107], [1, -0.08]], top: [[0, -0.092], [1, -0.062]], lift: 0.001, depth: 0.008, bevel: 0.004 }, true);
+  for (const side of [-1, 1]) {
+    seam(helmet, HEAD, [[side * 0.5, 0.05], [side * 0.55, 0.085], [side * 0.5, 0.118]], 0.0123);
+    seam(helmet, HEAD, [[side * 1.9, 0.05], [side * 2.4, 0.06], [side * 2.95, 0.04]], 0.0113);
+    seam(helmet, HEAD, [[side * 0.4, -0.018], [side * 0.36, -0.04], [side * 0.47, -0.081]], 0.0133);
+    // A light line under each cheekbone
+    add(helmet, trace(HEAD, [[side * 0.52, -0.0885], [side * 0.75, -0.0775], [side * 1.02, -0.0595]], 0.0095, 0.0011), glow);
+  }
   for (const side of [-1, 1]) {
     // Audio discs at the temples
     const x = side * 0.077;
@@ -556,13 +649,13 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
     // Lenses behind the glass: slim, slightly hooded, turned with the face
     const u = side * 0.36;
     const lens = node(`eye${side < 0 ? "L" : "R"}`, helmet);
-    lens.position.copy(HEAD(u, 0.012, 0.0045));
-    const facing = HEAD(u, 0.012, 0.02).sub(lens.position);
+    lens.position.copy(HEAD(u, 0.0125, 0.003));
+    const facing = HEAD(u, 0.0125, 0.02).sub(lens.position);
     lens.rotation.set(0, Math.atan2(facing.x, facing.z), side * 0.1, "YXZ");
     add(lens, new THREE.CapsuleGeometry(0.0031, 0.019, 6, 16), eye, { r: [0, 0, HALF], s: [1, 1, 0.5] });
     add(lens, new THREE.PlaneGeometry(0.075, 0.05), halo, { p: [0, 0, 0.012] });
   }
-  add(helmet, new THREE.CapsuleGeometry(0.0011, 0.024, 4, 8), eye, { p: HEAD(0, -0.028, 0.004).toArray(), r: [0, 0, HALF], name: "voiceBar" });
+  add(helmet, new THREE.CapsuleGeometry(0.0011, 0.024, 4, 8), eye, { p: HEAD(0, -0.0645, 0.0142).toArray(), r: [0, 0, HALF], name: "voiceBar" });
   // Hologram portrait: a skin just outside the visor, for the introduction
   const faceColumns = 28;
   const faceRows = 20;
@@ -570,7 +663,7 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
   const faceUvs: number[] = [];
   for (let j = 0; j <= faceRows; j++) {
     for (let i = 0; i <= faceColumns; i++) {
-      facePoints.push(HEAD(-1.02 + (2.04 * i) / faceColumns, -0.09 + (0.17 * j) / faceRows, 0.0135));
+      facePoints.push(HEAD(-1.02 + (2.04 * i) / faceColumns, -0.09 + (0.17 * j) / faceRows, 0.0165));
       faceUvs.push(i / faceColumns, j / faceRows);
     }
   }
@@ -621,6 +714,7 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
     panel(upperArm, UPPER_ARM, armour, own({ left: HALF - 1.0, right: HALF + 1.0, bottom: [[0, -0.21], [0.5, -0.238], [1, -0.21]], top: [[0, -0.062], [0.5, -0.084], [1, -0.062]], depth: 0.009, bevel: 0.005 }));
     panel(upperArm, UPPER_ARM, satin, own({ left: -0.95, right: 0.42, bottom: -0.2, top: -0.06, depth: 0.006 }));
     panel(upperArm, UPPER_ARM, satin, own({ left: 2.75, right: 4.1, bottom: -0.215, top: -0.06, depth: 0.007 }));
+    seam(upperArm, UPPER_ARM, [[out - 0.8, -0.15], [out, -0.165], [out + 0.8, -0.15]], 0.0099);
     piston(upperArm, [side * -0.012, -0.262, 0.036], [side * -0.012, -0.196, 0.044], 0.006);
     bolt(upperArm, UPPER_ARM, out, -0.115, 0.0105);
 
@@ -643,6 +737,7 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
     panel(forearm, FOREARM, satin, own({ left: 2.85, right: 5.1, bottom: -0.2, top: -0.06, depth: 0.007 }));
     // A single long light, set into the outer plate
     add(forearm, trace(FOREARM, [[out, -0.21], [out, -0.15], [out, -0.09]], 0.0122, 0.0022), glow);
+    seam(forearm, FOREARM, [[side * 0.66, -0.12], [side * 1.0, -0.135], [side * 1.36, -0.125]], 0.0119);
     for (const y of [-0.222, -0.075]) bolt(forearm, FOREARM, out, y, 0.0125, 0.0028);
     add(forearm, ring(0.0255, 0.0032, 32), polished, { p: [0, -0.262, 0], r: [HALF, 0, 0], s: [1.06, 0.92, 1] });
     bellows(forearm, 0.02, -0.288, -0.264, 3);
@@ -708,6 +803,7 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
     panel(thigh, THIGH, armour, own({ left: [[0, -0.7], [1, -0.5]], right: [[0, 0.72], [1, 0.86]], bottom: [[0, -0.35], [0.5, -0.372], [1, -0.35]], top: [[0, -0.09], [1, -0.05]], depth: 0.012, bevel: 0.007 }));
     panel(thigh, THIGH, satin, own({ left: 0.95, right: 2.2, bottom: -0.34, top: [[0, -0.05], [1, -0.035]], depth: 0.01 }));
     panel(thigh, THIGH, armour, own({ left: 2.35, right: 4.2, bottom: -0.33, top: -0.08, depth: 0.01 }));
+    seam(thigh, THIGH, [[side * -0.5, -0.2], [side * 0.1, -0.225], [side * 0.74, -0.2]], 0.0128);
     add(thigh, trace(THIGH, [[out, -0.3], [out, -0.2], [out, -0.12]], 0.0112, 0.0022), glow);
 
     const knee = node(`knee${n}`, thigh, 0, -0.44, 0);
@@ -733,6 +829,19 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
     add(foot, box(0.1, 0.018, 0.245, 0.008), rubber, { p: [0, -0.061, 0.042] });
   }
 
+  if (occlusion) {
+    const colours = geometries.map((g) => g.getAttribute("color") as THREE.BufferAttribute);
+    if (colours.reduce((sum, c) => sum + c.count, 0) === occlusion.length) {
+      let at = 0;
+      for (const colour of colours) {
+        for (let i = 0; i < colour.count; i++) {
+          const light = colour.getX(i) * (occlusion[at++] / 255);
+          colour.setXYZ(i, light, light, light);
+        }
+      }
+    }
+  }
+
   return {
     root,
     clips: [buildIdleClip(root)],
@@ -742,8 +851,7 @@ export function buildAvatar({ faceTexture }: { faceTexture?: THREE.Texture | nul
     dispose: () => {
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
-      brushed.dispose();
-      haloMap.dispose();
+      textures.forEach((t) => t.dispose());
     },
   };
 }

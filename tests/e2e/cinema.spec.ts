@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { projects } from "@/content/projects";
+import type { FlagshipProject } from "@/content/types";
 
 test.describe("Cinema layer", () => {
   test("the persistent 3D stage goes live behind the home page without errors", async ({ page }) => {
@@ -57,13 +59,13 @@ test.describe("Cinema layer", () => {
     await expect(page.getByText(/recovered · all stages green/i)).toBeVisible({ timeout: 10_000 });
   });
 
-  test("a case study plays as chapters with a keyboard-operable before/after wipe", async ({ page }) => {
+  test("a case study plays as chapters with before and after both readable in full", async ({ page }) => {
     await page.goto("/work/project-aurora");
     await expect(page.getByRole("navigation", { name: "Chapters" }).getByRole("link")).toHaveCount(5);
-    const slider = page.getByRole("slider", { name: /compare before and after/i });
-    await slider.focus();
-    await page.keyboard.press("End");
-    await expect(slider).toHaveValue("100");
+    const { context, outcome } = projects.find((p) => p.slug === "project-aurora") as FlagshipProject;
+    for (const text of [context, outcome]) {
+      await expect(page.locator("dl dd").getByText(text, { exact: true })).toBeVisible();
+    }
     await expect(page.locator("dl [data-count]").first()).toBeAttached();
   });
 

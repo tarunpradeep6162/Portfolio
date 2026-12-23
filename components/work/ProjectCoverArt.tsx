@@ -512,9 +512,9 @@ function FlowArt({ steps }: { steps: string[] }) {
 
 export const COVER_ART_LEGEND: Record<CoverArtVariant, string> = {
   pipeline:
-    "Coral traces the build and deployment route; blue marks runtime/network stages; read the numbered path from left to right.",
+    "The ivory line traces the build and deployment route; blue marks runtime/network stages; read the numbered path from left to right.",
   "hub-spoke":
-    "The coral controller orchestrates work over the lime SSH channel; the blue agent performs execution.",
+    "The ivory controller orchestrates work over the lime SSH channel; the blue agent performs execution.",
   tiered:
     "The nested control plane reads top to bottom from public entry through internal services and recovery.",
   flow: "The request loop moves clockwise through the application's verified deployment stages.",

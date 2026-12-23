@@ -87,9 +87,9 @@ export function BootSequence() {
 
       <div className="cold-title">
         <Logo className="cold-logo mb-7 h-[clamp(4.5rem,13vh,8rem)] w-auto text-[var(--color-signal-lime)]" />
-        <p className="font-display text-[clamp(2.6rem,9vw,8.5rem)] font-bold uppercase leading-[0.8] tracking-[-0.06em] text-[var(--color-cloud-linen)]">
+        <p className="font-display text-[clamp(2.6rem,9vw,8.5rem)] uppercase leading-[0.86] text-[var(--color-cloud-linen)]">
           <span className="cold-title-word">{first}</span>{" "}
-          <span className="cold-title-word text-[var(--color-signal-lime)]">{rest.join(" ")}</span>
+          <span className="cold-title-word italic text-[var(--color-cloud-linen)]/80">{rest.join(" ")}</span>
         </p>
         <p className="cold-subtitle mt-6 font-mono text-[11px] uppercase tracking-[0.34em] text-[var(--color-telemetry-steel)]">
           Reliability, engineered · a portfolio in motion

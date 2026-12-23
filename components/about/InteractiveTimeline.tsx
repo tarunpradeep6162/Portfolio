@@ -28,10 +28,12 @@ export function InteractiveTimeline({ roles }: { roles: ExperienceRole[] }) {
             className="group border-b border-[var(--line)] transition-all duration-300 hover:bg-[var(--ink)]/[0.02]"
           >
             <button
+              type="button"
+              aria-expanded={isExpanded}
               onClick={() => toggleExpand(role.org)}
               className="w-full cursor-pointer py-7 sm:py-8 sm:grid sm:grid-cols-[3rem_1fr] sm:gap-6 gap-4 hover:no-underline"
             >
-              <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--accent-secondary)]">
+              <span className="mb-2 block text-left font-mono text-[11px] tracking-[0.16em] text-[var(--accent-secondary)] sm:mb-0">
                 0{index + 1}
               </span>
               <div className="flex w-full items-start justify-between gap-5">

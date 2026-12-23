@@ -41,7 +41,7 @@ export function SplitReveal({
       // A "reveal" shot: each word rises out of its mask, un-skewing and
       // coming into focus, like type on a camera move.
       // Transform + opacity only (compositor-friendly); the mask does the reveal.
-      gsap.set(words, { yPercent: 115, skewY: 7, opacity: 0.2, transformOrigin: "0% 100%" });
+      gsap.set(words, { yPercent: 145, skewY: 7, opacity: 0.2, transformOrigin: "0% 100%" });
       gsap.to(words, {
         yPercent: 0,
         skewY: 0,

@@ -47,11 +47,14 @@ export function CaseStudyCover({ children }: { children: React.ReactNode }) {
           { scale: 1, opacity: 1, duration: 1.6, ease: "cinema.push" },
         );
       }
-      gsap.to(art, {
+      // Explicit start values: gsap.to() would record the push-in's opening
+      // 1.18 scale as "scroll position zero" and leave the cover cropped.
+      gsap.fromTo(art, { scale: 1, rotateX: 0, yPercent: 0 }, {
         scale: 1.1,
         rotateX: 6,
         yPercent: 6,
         ease: "none",
+        immediateRender: false,
         scrollTrigger: { trigger: el, start: "top 20%", end: "bottom top", scrub: 0.6 },
       });
     },

@@ -21,7 +21,7 @@ export function Footer() {
 
         <nav
           aria-label="Footer"
-          className="flex flex-wrap items-center gap-5 font-mono text-[11px] uppercase tracking-[0.12em]"
+          className="flex flex-wrap items-center gap-x-5 font-mono [&_a]:py-2 text-[11px] uppercase tracking-[0.12em]"
         >
           {resumeFile.status === "ready" && (
             <a

@@ -30,6 +30,8 @@ export const metadata: Metadata = {
     template: `%s | ${site.name}`,
   },
   description: site.description,
+  // Resolved against each page's own path, so every page names its one address.
+  alternates: { canonical: "./" },
   openGraph: {
     title: site.title,
     description: site.description,

@@ -129,10 +129,10 @@ export default function Home() {
           <div>
             <Eyebrow>Capability matrix / 03</Eyebrow>
             <p className="mt-8 font-display text-[clamp(5rem,13vw,12rem)] font-bold leading-[0.7] tracking-[-0.09em] text-[var(--ink)]">
-              05
+              {String(skillDomains.length).padStart(2, "0")}
             </p>
             <p className="mt-5 max-w-[24ch] text-sm leading-6 text-[var(--ink-muted)]">
-              Engineering domains grouped by work performed—not invented
+              Engineering domains grouped by work performed, not invented
               proficiency scores.
             </p>
           </div>
@@ -240,14 +240,14 @@ export default function Home() {
         <div
           aria-hidden
           data-stage-anchor="contact"
-          className="pointer-events-none absolute right-[-6rem] top-1/2 h-72 w-72 -translate-y-1/2 opacity-45 sm:right-[-2rem] sm:h-96 sm:w-96 sm:opacity-70 lg:right-[6%] lg:h-[30rem] lg:w-[30rem] lg:opacity-100"
+          className="pointer-events-none absolute right-[-6rem] top-1/2 h-72 w-72 -translate-y-1/2 opacity-25 sm:right-[-2rem] sm:h-96 sm:w-96 sm:opacity-60 lg:right-[6%] lg:h-[30rem] lg:w-[30rem] lg:opacity-100"
         >
           <ContactGlobe />
         </div>
         <Container className="relative">
           <Eyebrow>Final route / 07</Eyebrow>
           <SplitReveal className="mt-6 max-w-[13ch] font-display text-display font-semibold leading-[0.92] tracking-[-0.06em] text-[var(--ink)]">Bring me the system that cannot stay manual.</SplitReveal>
-          <p className="mt-6 max-w-[54ch] text-lead leading-8 text-[var(--ink-muted)]">
+          <p className="mt-6 max-w-[54ch] text-lead leading-8 text-[var(--ink-muted)] sm:max-lg:max-w-[34ch]">
             Start with the infrastructure problem, the delivery bottleneck, or
             the recovery question.
           </p>

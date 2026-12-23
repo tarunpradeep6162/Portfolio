@@ -714,8 +714,9 @@ textarea:focus {
   display: inline-block;
   overflow: hidden;
   vertical-align: top;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
+  /* Deep enough for the serif's g, p and y tails, which the mask was cutting. */
+  padding-bottom: 0.3em;
+  margin-bottom: -0.3em;
 }
 .split-word > span {
   display: inline-block;
@@ -1156,6 +1157,8 @@ body > footer,
    a light, open serif instead of tight, heavy grotesque.
    ------------------------------------------------------------------ */
 .font-display {
+  /* The serif's default figures dip below the line ("05", "EC2"). */
+  font-variant-numeric: lining-nums;
   font-weight: 400;
   letter-spacing: -0.012em;
   font-optical-sizing: auto;
@@ -1192,5 +1195,26 @@ samp {
   }
   .cover-art text[font-size="17"] {
     font-size: 36px;
+  }
+}
+
+/* Finger-sized targets: small caps links are 17px tall by themselves. The
+   pseudo-element grows the touch area without moving any layout. */
+@media (pointer: coarse) {
+  a.font-mono,
+  .font-mono > a,
+  nav a,
+  dd > a,
+  button.font-mono {
+    position: relative;
+  }
+  a.font-mono::after,
+  .font-mono > a::after,
+  nav a::after,
+  dd > a::after,
+  button.font-mono::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
   }
 }

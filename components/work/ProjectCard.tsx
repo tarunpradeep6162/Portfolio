@@ -38,7 +38,7 @@ export function ProjectCard({
               variant={getCoverArtVariant(project.slug)}
             />
           )}
-          <span className="absolute left-4 top-4 border border-white/15 bg-black/35 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white/65 backdrop-blur">
+          <span className="absolute left-4 top-4 border border-white/15 bg-black/75 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white/80 backdrop-blur">
             System {String(index + 1).padStart(2, "0")}
           </span>
         </div>

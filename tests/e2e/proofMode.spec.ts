@@ -6,9 +6,11 @@ import { test, expect } from "@playwright/test";
  * link for the one project (Aurora) that actually has one. Collapsed by
  * default, so these tests open it first.
  */
+// Every page is loaded to "networkidle": a click before React has attached its
+// handlers is silently dropped.
 test.describe("Proof Mode: honest evidence separation", () => {
   test("collapsed by default, expands on click", async ({ page }) => {
-    await page.goto("/work/project-aurora");
+    await page.goto("/work/project-aurora", { waitUntil: "networkidle" });
     const toggle = page.getByRole("button", { name: /^proof mode$/i });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByText(/verified evidence/i)).toHaveCount(0);
@@ -21,7 +23,7 @@ test.describe("Proof Mode: honest evidence separation", () => {
   test("renders a real link for Project Aurora, the one project with a verified repository", async ({
     page,
   }) => {
-    await page.goto("/work/project-aurora");
+    await page.goto("/work/project-aurora", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: /^proof mode$/i }).click();
     // Scoped to Proof Mode's own "Verified evidence" section - the same
     // Repository link also appears in the "What shipped" chapter above,
@@ -41,7 +43,7 @@ test.describe("Proof Mode: honest evidence separation", () => {
       "secure-aws-production-architecture",
       "nodejs-auth-mysql-rds",
     ]) {
-      await page.goto(`/work/${slug}`);
+      await page.goto(`/work/${slug}`, { waitUntil: "networkidle" });
       await page.getByRole("button", { name: /^proof mode$/i }).click();
       await expect(page.getByText(/no public repository or live link/i)).toBeVisible();
       // The "Verified evidence" section must render zero links at all for
@@ -57,7 +59,6 @@ test.describe("Proof Mode: honest evidence separation", () => {
   test("Secure AWS's known-limitations section surfaces its label note, not only a tooltip", async ({
     page,
   }) => {
-    // Wait for hydration: an earlier click is silently dropped.
     await page.goto("/work/secure-aws-production-architecture", { waitUntil: "networkidle" });
     // The label note legitimately renders twice by design - once in the
     // page header (already true before Proof Mode existed) and again in

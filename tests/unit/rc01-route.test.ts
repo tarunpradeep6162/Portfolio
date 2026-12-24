@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { LIMITS } from "@/lib/rc01/protocol";
 
 /**
  * Exercises /api/rc01 end to end against a scripted fake of the Anthropic
@@ -255,6 +256,16 @@ describe("/api/rc01", () => {
     expect((await POST(post(question, { origin: "null" }) as never)).status).toBe(403);
     expect((await POST(post({ messages: [] }) as never)).status).toBe(400);
     expect(script.calls).toHaveLength(0);
+  });
+
+  it("accepts the longest allowed conversation, in scripts that take three bytes a character", async () => {
+    script.turns = [{ deltas: ["ok"], final: { stop_reason: "end_turn", content: [] } }];
+    const messages = Array.from({ length: LIMITS.maxTurns }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      content: "\u0ba4".repeat(i === LIMITS.maxTurns - 1 ? LIMITS.maxMessageChars : LIMITS.maxHistoryChars),
+    }));
+    const { POST } = await loadRoute();
+    expect((await POST(post({ ...question, messages }) as never)).status).toBe(200);
   });
 
   it("rate-limits a single visitor", async () => {

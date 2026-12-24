@@ -57,7 +57,8 @@ test.describe("Proof Mode: honest evidence separation", () => {
   test("Secure AWS's known-limitations section surfaces its label note, not only a tooltip", async ({
     page,
   }) => {
-    await page.goto("/work/secure-aws-production-architecture");
+    // Wait for hydration: an earlier click is silently dropped.
+    await page.goto("/work/secure-aws-production-architecture", { waitUntil: "networkidle" });
     // The label note legitimately renders twice by design - once in the
     // page header (already true before Proof Mode existed) and again in
     // Proof Mode's "Known limitations" section, so an unscoped query is

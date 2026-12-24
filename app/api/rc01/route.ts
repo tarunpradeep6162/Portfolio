@@ -27,17 +27,17 @@ export const dynamic = "force-dynamic";
  */
 const MODEL = process.env.RC01_MODEL ?? "claude-opus-5";
 const EFFORT = (process.env.RC01_EFFORT ?? "medium") as "low" | "medium" | "high";
-// Hard per-response ceiling: room for a code sample or a how-to, not essays.
-const MAX_TOKENS = 4096;
+// Hard per-response ceiling: room for a full walkthrough with code, not a book.
+const MAX_TOKENS = 8192;
 // A turn can be text -> tool call -> text; three model calls is ample.
 const MAX_MODEL_CALLS = 3;
 
 const perVisitor = createRateLimiter({
-  limit: Number(process.env.RC01_VISITOR_LIMIT ?? 20),
+  limit: Number(process.env.RC01_VISITOR_LIMIT ?? 60),
   windowMs: 10 * 60 * 1000,
 });
 const perInstance = createRateLimiter({
-  limit: Number(process.env.RC01_INSTANCE_HOURLY_LIMIT ?? 400),
+  limit: Number(process.env.RC01_INSTANCE_HOURLY_LIMIT ?? 1200),
   windowMs: 60 * 60 * 1000,
 });
 
@@ -68,7 +68,7 @@ function brainMode(): BrainMode {
 }
 
 /** A full history plus a long question fits, even in scripts that take three bytes a character. */
-const MAX_BODY_BYTES = 160 * 1024;
+const MAX_BODY_BYTES = 640 * 1024;
 /** Past this a question is a pasted document, worth a stronger model and a longer wait. */
 const LONG_QUESTION_CHARS = 600;
 

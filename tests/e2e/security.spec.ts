@@ -91,7 +91,7 @@ test.describe("API guards", () => {
     expect((await request.post("/api/rc01", { data: body, headers: { origin: "https://evil.example" } })).status()).toBe(403);
     expect((await request.post("/api/rc01", { data: body })).status()).toBe(403);
     const big = await request.post("/api/rc01", {
-      data: { messages: [{ role: "user", content: "x".repeat(170_000) }] },
+      data: { messages: [{ role: "user", content: "x".repeat(700_000) }] },
       headers: { origin: baseURL!, "sec-fetch-site": "same-origin" },
     });
     expect(big.status()).toBe(413);

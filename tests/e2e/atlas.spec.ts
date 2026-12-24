@@ -150,7 +150,8 @@ test.describe("Architecture Time Machine: only real stages, never padded", () =>
   });
 
   test("Next/Previous buttons and arrow keys move the active stage", async ({ page }) => {
-    await page.goto("/work/project-aurora");
+    // Wait for hydration: an earlier click is silently dropped.
+    await page.goto("/work/project-aurora", { waitUntil: "networkidle" });
     const group = page.getByRole("group", { name: /architecture time machine/i });
     const firstStage = group.getByRole("button", { name: /stage 1 of 4/i });
     await expect(firstStage).toHaveAttribute("aria-current", "step");

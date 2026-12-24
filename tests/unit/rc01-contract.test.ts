@@ -90,7 +90,7 @@ describe("validateRequest", () => {
     const long = "x".repeat(LIMITS.maxMessageChars + 1);
     expect(validateRequest({ messages: [{ role: "user", content: long }], context }).ok).toBe(false);
 
-    const many = Array.from({ length: 31 }, (_, i) => ({
+    const many = Array.from({ length: 61 }, (_, i) => ({
       role: i % 2 === 0 ? "user" : "assistant",
       content: `turn ${i}`,
     }));

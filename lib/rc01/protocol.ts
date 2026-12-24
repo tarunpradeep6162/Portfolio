@@ -87,11 +87,11 @@ export function createEventParser() {
 
 export const LIMITS = {
   /** Odd, so the oldest turn kept is always the visitor's. */
-  maxTurns: 21,
+  maxTurns: 41,
   /** The question being asked: room for a pasted job description or a log. */
-  maxMessageChars: 6000,
+  maxMessageChars: 12_000,
   /** Earlier turns are trimmed to this, never rejected: RC-01's own answers can be long. */
-  maxHistoryChars: 2000,
+  maxHistoryChars: 4000,
   maxPathChars: 120,
 } as const;
 
